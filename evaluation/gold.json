@@ -1,0 +1,15 @@
+{
+  "demo": [
+    ["Turnover",1,"Turnover.pdf","Supported","Insufficient","INR 25 lakh","INR 40 lakh"],
+    ["GST",1,"GST.pdf","Supported","Supported",null,null],
+    ["Experience",1,"Experience.pdf","Supported","Supported","2 years","2 years"],
+    ["ISO",2,"ISO.pdf","Expired","Expired",null,null],
+    ["Authorization",2,null,"Missing","Missing",null,null],
+    ["Deadline",2,null,"Review","Review","2027-03-12","2027-03-19"]
+  ],
+  "changes":["Turnover","Deadline"],
+  "public": [
+    {"source":"https://www.find-tender.service.gov.uk/Notice/036970-2024/PDF#page=20","clauses":[["Turnover","The bidder should provide its (“general”) yearly turnover for the last 3 years."],["Insurance","Public liability insurance 5 000 000 GBP minimum."]]},
+    {"source":"https://www.find-tender.service.gov.uk/Notice/032236-2024/PDF#page=9","clauses":[["Insurance","Product Liability Insurance GBP 5,000,000 minimum"],["Insurance","Public Liability Insurance GBP 5,000,000 minimum"]]}
+  ]
+}

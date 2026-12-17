@@ -1,0 +1,43 @@
+name: Verify TenderTrace
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LOCAL: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+      - name: Backend checks
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          .venv/bin/ruff check app tests
+          .venv/bin/pytest -q
+          PYTHONPATH=. .venv/bin/python ../evaluation/run.py
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm run check
+          npx playwright install --with-deps chromium --only-shell
+      - name: End-to-end checks
+        run: |
+          (cd backend && .venv/bin/uvicorn app.main:app --no-access-log) &
+          (cd frontend && npm start) &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:8000/health
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000/ -o /dev/null
+          cd frontend && npm test

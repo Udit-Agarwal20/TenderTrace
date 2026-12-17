@@ -1,0 +1,48 @@
+{
+  "engine": "Rules v1",
+  "scores": {
+    "page and exact quote": [
+      12,
+      12
+    ],
+    "status": [
+      12,
+      12
+    ],
+    "top evidence including absence": [
+      12,
+      12
+    ],
+    "threshold or date exact": [
+      6,
+      6
+    ],
+    "demo precision": [
+      12,
+      12
+    ],
+    "demo recall": [
+      12,
+      12
+    ],
+    "change precision": [
+      2,
+      2
+    ],
+    "change recall": [
+      2,
+      2
+    ],
+    "public exact precision": [
+      1,
+      1
+    ],
+    "public exact recall": [
+      1,
+      4
+    ]
+  },
+  "seconds": 0.0103,
+  "peak_rss_native": 52576256,
+  "usage": {}
+}

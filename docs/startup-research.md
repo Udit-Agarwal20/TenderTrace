@@ -1,0 +1,13 @@
+# From document infrastructure to tender preparation
+
+Research checked 18 December 2026 IST. [TechCrunch, 18 November 2026](https://techcrunch.com/2026/11/18/felicis-leads-7-5m-bet-on-unsiloed-ai-to-make-enterprise-documents-usable-by-ai-agents/) reported a $7.5 million seed round led by Felicis. [Business Standard, 20 November](https://www.business-standard.com/amp/companies/start-ups/unsiloed-ai-secures-7-5-million-in-seed-funding-to-scale-document-models-126112000702_1.html) corroborates amount, stage and lead. The first date is the publication date, within the six-month window. The [investor directory](https://www.felicis.com/portfolio) alone would be insufficient evidence of terms.
+
+## Observations from public surfaces
+
+[Unsiloed](https://www.unsiloed.ai/) addresses expensive transcription and interpretation errors when developers feed complex enterprise records to agents. Its [pricing](https://www.unsiloed.ai/pricing) positions processing as metered per page. Enterprise teams and integration developers are distinct buyers and users. The [GitHub organization](https://github.com/Unsiloed-AI) and [cookbook](https://github.com/Unsiloed-AI/cookbook) show parse, classify, split and extract in provider-specific examples, including due diligence. These are integration examples, with no basis for inferring private model internals.
+
+The [playground](https://www.unsiloed.ai/playground) offers a browser path from sample or uploaded PDF to Markdown and structured output. Public pages pair short task headings with concrete output examples, code and a path to trial. [Extract](https://www.unsiloed.ai/extract) describes a multipart file and JSON Schema submission to /v2/extract with an API key, asynchronous job ID, typed fields, field scores and optional citation coordinates. Linking an extracted number to a region makes checking table rows possible. [OCR](https://www.unsiloed.ai/ocr) describes automatic scan reading and forced pixel processing for poor text layers. Tables and spatial relationships matter because a number without its column heading may be assigned to the wrong financial year.
+
+## Interpretation and limits
+
+Structured data still leaves a bidder to connect clauses to proof, check dates, and revisit a changed threshold. This is the opportunity pursued here. Marketing examples are vendor claims. No private session, benchmark replication, paid upload, model inspection or assessment of undocumented capabilities was performed. The [assignment page](https://app.notion.com/p/Assignment-8-AI-Powered-Startup-Replication-Challenge-5e3e1398e2d683fe871f81e6aabafa0e) was inaccessible. Scope follows the supplied brief. Undated product pages are cited by access date above.

@@ -1,0 +1,48 @@
+# TenderTrace · submission evidence
+
+**Review date** 18 December 2026. **Working name** TenderTrace, pending trademark and commercial clearance.
+
+## Research and opportunity
+
+[Unsiloed AI](https://www.unsiloed.ai/) helps developers convert visually complex enterprise records to machine-readable data. Tables, diagrams, scans and layout can make automated interpretation unreliable. Its public proposition combines developer APIs, page-metered pricing and enterprise adoption. [TechCrunch, 18 November 2026](https://techcrunch.com/2026/11/18/felicis-leads-7-5m-bet-on-unsiloed-ai-to-make-enterprise-documents-usable-by-ai-agents/) reports a $7.5 million seed round led by Felicis, inside the previous six months. [Business Standard](https://www.business-standard.com/amp/companies/start-ups/unsiloed-ai-secures-7-5-million-in-seed-funding-to-scale-document-models-126112000702_1.html) corroborates the round. [Research notes](startup-research.md) separate observations from interpretation. The inaccessible Notion page was replaced by the supplied rubric.
+
+## Original workflow
+
+For an Indian electrical contractor, a correct turnover number alone does not answer whether the bid can proceed. The contractor must check which year it covers, whether a revised threshold applies, whether other certificates are current and whether an exception is documented. The product uses paired citations, a reusable company vault, expiry and arithmetic checks, revision comparison and reviewable actions. [Competitor notes](competitor-analysis.md) and [design rationale](product-differentiation.md) explain the positioning. No independent claim of market uniqueness is made.
+
+## Implementation
+
+- Independent Next.js and FastAPI services. Supabase Auth verifies identity, PostgreSQL stores owner-scoped workspaces, projects, versioned source records and analysis snapshots. Private storage holds PDF objects. [Architecture and ER diagrams](architecture.md).
+- [AI pipeline](ai-architecture.md) uses evidence retrieval, schema validation, semantic matching and deterministic checks. Missing evidence keeps the decision unresolved. Numeric ambiguity and exemptions go to review. Reanalysis preserves past runs unless associated files are deleted.
+- [Dependencies and license attribution](../README.md#open-source-references-and-notices) include MIT Next.js and FastAPI, BSD PyPDF, PostgreSQL and LGPL psycopg. Docling and pgvector were considered but deferred. Original logo, diagram, user flow and synthetic training documents were created for this product.
+
+![Dashboard](screenshots/dashboard.png)
+![Cited review](screenshots/evidence.png)
+![Revised bid](screenshots/amendments.png)
+
+## Verification and release
+
+Local tests passed for 13 Pytest cases and four Chromium journeys. Production build, strict TypeScript, linting and selected automated accessibility checks passed. [Measured evaluation](evaluation.md) records 12/12 rule-based synthetic statuses, 2/2 changed categories and 1/4 recall on a small external sample. The model adapter was tested with mocks. No model key was available to establish live performance.
+
+[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. Managed Supabase, email delivery, public deployment and a personal domain remain unverified. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, add parser isolation and security testing, validate live provider behavior and expand the real tender sample. [Presentation outline](demo-script.md).
+
+## Evaluation rubric
+
+| Component | Available marks | Evidence and open items |
+|---|---:|---|
+| Problem and research | 20 | Funding corroboration, market study, official procurement references and evidence limitations |
+| Originality | 10 | Bidder-specific proof review, corrections and amendment impact |
+| UI, backend, database and functionality | 10 | Screenshots, local workflows, migrations, PostgreSQL integration. Managed verification pending |
+| AI | 10 | Extraction, retrieval, constrained judgment and semantic matching implemented. Live evaluation pending |
+| GitHub, code quality and documentation | 10 | Public source, lockfiles, workflow, tests, reproducible demo and runbooks |
+| Total available | 60 | No self-awarded score |
+
+### Completion checklist
+
+- [x] Recent startup, cited research, original product, public code and documentation
+- [x] Local signup, sign-in, profile, project and PDF processing with persistent PostgreSQL
+- [x] Evidence review, history, comparison, synthetic examples, CSV and printable reports
+- [x] Provider integration, deterministic evaluation, CI configuration and screenshots
+- [ ] Verify live AI, Supabase email flow, private bucket and hosted RLS
+- [ ] Verify Render and Vercel deployments and add a live link
+- [ ] Connect and verify a personal domain

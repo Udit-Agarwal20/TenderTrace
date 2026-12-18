@@ -40,6 +40,11 @@ export default function Workspace() {
     let on = true;
     async function start() {
       const q = new URLSearchParams(location.search);
+      if (q.has("signin")) {
+        sessionStorage.removeItem("tt");
+        sessionStorage.removeItem("sample");
+        history.replaceState(null, "", "/workspace");
+      }
       if (q.has("demo")) {
         const t =
           supa || !isLocal()

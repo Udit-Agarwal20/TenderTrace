@@ -72,7 +72,8 @@ with verdict unrelated if no candidate addresses this clause."""
 class Provider:
     """Gemini Developer API for audited fixtures only. No account or endpoint fallback."""
 
-    def __init__(self, guard, model=None):
+    def __init__(self, guard, model=None, *, demo=False):
+        self.demo = demo
         self.guard = guard
         self.model = model or cfg.gemini_model
         self.dimensions = cfg.gemini_dimensions
@@ -94,7 +95,7 @@ class Provider:
             self.client.close()
 
     def _connect(self):
-        require_free_project()
+        require_free_project(demo=self.demo)
         if self.client is None:
             self.client = genai.Client(
                 api_key=cfg.gemini_api_key.get_secret_value(),
@@ -102,7 +103,7 @@ class Provider:
                 http_options=types.HttpOptions(
                     base_url="https://generativelanguage.googleapis.com",
                     api_version="v1beta",
-                    timeout=90000,
+                    timeout=30000 if self.demo else 90000,
                     retry_options=types.HttpRetryOptions(attempts=1),
                     client_args={"trust_env": False, "follow_redirects": False},
                 ),

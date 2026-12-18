@@ -19,10 +19,12 @@ def token_allowance(payload):
     )
 
 
-def require_free_project():
+def require_free_project(*, demo=False):
     if not cfg.gemini_api_key.get_secret_value().strip():
         raise RuntimeError("Set GEMINI_API_KEY in backend/.env")
-    if not cfg.gemini_free_tier_confirmed or not cfg.live_evaluation:
+    if not cfg.gemini_free_tier_confirmed or not (
+        cfg.live_demo if demo else cfg.live_evaluation
+    ):
         raise RuntimeError(
             "Confirm an unbilled project and explicitly enable live evaluation"
         )

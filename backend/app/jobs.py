@@ -8,7 +8,7 @@ from .verification import assess, compare
 
 def provider(c):
     # Workspace consent, even a pre-migration opt-in, cannot authorize unpaid
-    # processing of user uploads. Only the separate fixture runner has a client.
+    # processing of user uploads. Only approved synthetic examples use the web demo client.
     return None
 
 

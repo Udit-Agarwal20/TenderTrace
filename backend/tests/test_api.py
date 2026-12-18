@@ -194,3 +194,12 @@ def test_hosted_schema_with_local_stubs(monkeypatch):
                 )
         finally:
             server.cleanup()
+
+
+def test_supabase_service_headers(monkeypatch):
+    from app.db import headers
+
+    monkeypatch.setattr(cfg, "supabase_key", "sb_secret_test")
+    assert headers() == {"apikey": "sb_secret_test"}
+    monkeypatch.setattr(cfg, "supabase_key", "legacy-test")
+    assert headers()["Authorization"] == "Bearer legacy-test"

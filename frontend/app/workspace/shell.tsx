@@ -2,6 +2,7 @@ import { due } from "./api";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
+  Sparkles,
   FolderOpen,
   Files,
   Settings,
@@ -16,6 +17,7 @@ import {
 import { Brand } from "../brand";
 import { Data, Task, request, readOnly } from "./api";
 import { Upload, Preview, Pager } from "./shared";
+import { LiveDemo } from "./live-demo";
 import { Tender } from "./tender";
 export type Props = {
   data: Data;
@@ -135,19 +137,30 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
               : profile.category || "Set up your profile"}
           </span>
           <span>
-            {profile.ai ? "External AI enabled" : "Rules only · check coverage"}
+            {view === "Live AI Demo"
+              ? "Fixed example · No uploads"
+              : "Rules only · check coverage"}
           </span>
         </div>
         <div className="content stack">
           <div className="between">
             <h1>{project?.name || view}</h1>
-            {!locked && ["Dashboard", "Tenders"].includes(view) && (
-              <button className="primary" onClick={() => go("New tender")}>
-                <Plus size={16} />
-                New tender
-              </button>
-            )}
+            <div className="row">
+              {view === "Dashboard" && (
+                <button onClick={() => go("Live AI Demo")}>
+                  <Sparkles size={16} />
+                  Live AI Demo
+                </button>
+              )}
+              {!locked && ["Dashboard", "Tenders"].includes(view) && (
+                <button className="primary" onClick={() => go("New tender")}>
+                  <Plus size={16} />
+                  New tender
+                </button>
+              )}
+            </div>
           </div>
+          {view === "Live AI Demo" && <LiveDemo back={() => go("Dashboard")} />}
           {view === "Dashboard" && (
             <>
               <div className="metrics">
@@ -391,9 +404,9 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
                 {!data.provider_available && " (disabled for uploads)"}
               </label>
               <p>
-                Workspace uploads use rule-based checks. Gemini evaluation is
-                limited to synthetic and licensed public examples. Your tender
-                and company documents are never sent to Gemini.
+                Workspace uploads use rule-based checks. The Live AI Demo uses a
+                fixed synthetic example. Your tender and company documents are
+                never sent to Gemini.
               </p>
               {!locked && (
                 <button disabled={busy} className="primary">

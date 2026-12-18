@@ -229,3 +229,49 @@ test("responsive review across workspace, vault, reports and settings", async ({
   const pdf = await page.pdf({ format: "A4" });
   expect(pdf.length).toBeGreaterThan(5000);
 });
+
+test("fixed AI demo separates rules, disabled service and read-only users", async ({
+  page,
+}) => {
+  await page.goto("/workspace?demo");
+  await page.getByRole("button", { name: "Live AI Demo" }).click();
+  await expect(page.getByText(/Deterministic rules/)).toBeVisible();
+  await expect(page.locator("input, textarea")).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await audit(page);
+  await capture(page, "demo-rules");
+  // No real inference in automated browser tests.
+  await page.route("**/demo/turnover", async (route) => {
+    expect(route.request().postData()).toBeNull();
+    await route.fulfill({
+      status: 503,
+      json: { detail: "Live demo unavailable." },
+    });
+  });
+  await page.getByRole("button", { name: "Run Gemini demo" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Live demo unavailable" }),
+  ).toBeVisible();
+  await expect(page.getByText("Live Gemini result")).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.setItem("tt", "snapshot"));
+  await page.reload();
+  await page.getByRole("button", { name: "Live AI Demo" }).click();
+  await expect(
+    page.getByRole("link", { name: "Sign in to run Gemini" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Run Gemini demo" }),
+  ).toHaveCount(0);
+
+  await page
+    .getByRole("button", { name: "View recorded Gemini result" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Cached Gemini result" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Cosine similarity/)).toHaveCount(2);
+  await capture(page, "demo-mobile");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await capture(page, "demo-cached");
+  await audit(page);
+});

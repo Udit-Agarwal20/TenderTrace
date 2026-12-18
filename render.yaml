@@ -22,3 +22,9 @@ services:
         sync: false
       - key: AI_ENABLED
         value: "false"
+      - key: LIVE_DEMO
+        value: "false"
+      - key: LIVE_EVALUATION
+        value: "false"
+      - key: DEMO_DAILY_LIMIT
+        value: "1"

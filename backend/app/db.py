@@ -16,7 +16,7 @@ def init():
         pg.mkdir(parents=True, exist_ok=True, mode=0o700)
         cfg.database_url = get_server(pg).get_uri()
         with connect() as c:
-            for migration in ("001_core.sql", "003_ai_quota.sql"):
+            for migration in ("001_core.sql", "003_ai_quota.sql", "004_live_demo.sql"):
                 c.execute((ROOT / "supabase/migrations" / migration).read_text())
             c.execute("""create table if not exists trace.accounts(id uuid primary key, email text unique, password text);
    create table if not exists trace.sessions(token text primary key, owner uuid references trace.accounts(id), expires timestamptz default now()+interval '7 days')""")
@@ -45,7 +45,12 @@ def db(owner):
 
 
 def headers():
-    return {"apikey": cfg.supabase_key, "Authorization": f"Bearer {cfg.supabase_key}"}
+    # New sb_secret keys are API keys, not user JWTs. Legacy service-role
+    # JWTs still need the Authorization header for Storage.
+    result = {"apikey": cfg.supabase_key}
+    if not cfg.supabase_key.startswith("sb_secret_"):
+        result["Authorization"] = f"Bearer {cfg.supabase_key}"
+    return result
 
 
 def file(owner, doc, method="GET", data=None):

@@ -485,12 +485,12 @@ iframe {
   text-align: left;
   border: 0;
 }
-.summary:after {
+button.summary:after {
   content: "View gaps →";
   white-space: nowrap;
 }
 @media (max-width: 650px) {
-  .summary:after {
+  button.summary:after {
     display: none;
   }
   .work .content {
@@ -501,7 +501,7 @@ iframe {
   .summary {
     display: block !important;
   }
-  .summary:after {
+  button.summary:after {
     display: none;
   }
 }
@@ -524,5 +524,37 @@ iframe {
   }
   .preview a {
     margin-left: 0;
+  }
+}
+
+.demo-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+}
+.demo-pair article {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+@media (max-width: 600px) {
+  .content > .between > .row,
+  .demo-label ~ .between .row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .demo-metrics {
+    grid-template-columns: 1fr;
+  }
+  .demo-metrics > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .demo-metrics strong {
+    font-size: 20px;
+    margin-top: 0;
   }
 }

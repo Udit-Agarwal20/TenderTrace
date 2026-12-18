@@ -27,6 +27,7 @@ from .config import ROOT, cfg
 from .db import connect, db, file, init
 from .extraction import extract
 from .jobs import engine, enqueue, process, provider
+from .live_demo import run_demo
 from .parser import parse_upload
 from .reports import export
 from .schemas import Workspace
@@ -104,6 +105,15 @@ def health() -> dict:
         "local": cfg.local,
         "provider": False,
     }
+
+
+@app.post("/demo/turnover")
+async def turnover_demo(owner: Owner, request: Request) -> dict:
+    from starlette.concurrency import run_in_threadpool
+
+    if request.scope["query_string"] or await request.body():
+        raise HTTPException(400, "This demo accepts no inputs.")
+    return await run_in_threadpool(run_demo, owner)
 
 
 def require(row):

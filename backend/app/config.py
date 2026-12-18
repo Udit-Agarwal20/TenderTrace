@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     ai_daily_tokens: int = 400000
     ai_service_daily_tokens: int = 2000000
     ai_enabled: bool = False
+    live_demo: bool = False
+    demo_daily_limit: PositiveInt = 1
     live_evaluation: bool = False
     max_requests: int = 120
     max_tokens: int = 4000

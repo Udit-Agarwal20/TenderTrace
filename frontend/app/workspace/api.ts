@@ -2,7 +2,27 @@ import { createClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 export const supa = url && key ? createClient(url, key) : null;
-const base = process.env.NEXT_PUBLIC_API || "http://localhost:8000";
+const localOrigin = (hostname: string) =>
+  ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+export function isLocal() {
+  return localOrigin(location.hostname);
+}
+export function configured() {
+  if (!supa) return isLocal() && !url && !key;
+  const api = process.env.NEXT_PUBLIC_API;
+  return (
+    !!api &&
+    (isLocal() ||
+      (api.startsWith("https://") && !localOrigin(new URL(api).hostname)))
+  );
+}
+function base() {
+  if (!configured()) throw Error("Workspace service is not configured.");
+  return (process.env.NEXT_PUBLIC_API || "http://localhost:8000").replace(
+    /\/$/,
+    "",
+  );
+}
 export type Project = { id: string; name: string; archived: boolean };
 export type Fact = {
   id: string;
@@ -51,6 +71,7 @@ export type Paper = {
 };
 export type Data = {
   account?: string;
+  provider_available?: boolean;
   profile: { company: string; category: string; ai: boolean };
   documents: Paper[];
   projects: Project[];
@@ -68,7 +89,7 @@ export async function request(path: string, method = "GET", body?: unknown) {
   if (readOnly() && method !== "GET" && path !== "/local")
     throw Error("Read-only sample");
   const r = await fetch(
-    readOnly() && path === "/state" ? "/sample/state.json" : base + path,
+    readOnly() && path === "/state" ? "/sample/state.json" : base() + path,
     {
       method,
       headers: {
@@ -79,6 +100,8 @@ export async function request(path: string, method = "GET", body?: unknown) {
       signal: AbortSignal.timeout(90000),
     },
   );
+  if (r.status === 401 && path !== "/local")
+    window.dispatchEvent(new Event("sessionexpired"));
   if (!r.ok) {
     const v = await r.json().catch(() => ({}));
     throw Error(
@@ -93,7 +116,7 @@ export async function blob(id: string, csv = false) {
   const ext = csv ? "csv" : "pdf";
   if (readOnly()) return "/sample/" + id + "." + ext;
   const res = await fetch(
-    base + (csv ? "/runs/" + id + "/report" : "/documents/" + id),
+    base() + (csv ? "/runs/" + id + "/report" : "/documents/" + id),
     {
       headers: { Authorization: "Bearer " + (await token()) },
       signal: AbortSignal.timeout(30000),
@@ -114,7 +137,7 @@ export async function upload(
     const x = new XMLHttpRequest();
     x.open(
       "POST",
-      base + "/documents" + (project ? "?project=" + project : ""),
+      base() + "/documents" + (project ? "?project=" + project : ""),
     );
     x.setRequestHeader("Authorization", "Bearer " + t);
     x.timeout = 180000;

@@ -2,7 +2,15 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Brand } from "../brand";
-import { request, supa, Data, readOnly, Task } from "./api";
+import {
+  configured,
+  isLocal,
+  request,
+  supa,
+  Data,
+  readOnly,
+  Task,
+} from "./api";
 import { Shell } from "./shell";
 export default function Workspace() {
   const router = useRouter();
@@ -33,11 +41,22 @@ export default function Workspace() {
     async function start() {
       const q = new URLSearchParams(location.search);
       if (q.has("demo")) {
-        const t = supa ? "snapshot" : (await request("/sample", "POST")).token;
+        const t =
+          supa || !isLocal()
+            ? "snapshot"
+            : (await request("/sample", "POST")).token;
         sessionStorage.setItem("tt", t);
         sessionStorage.setItem("sample", "1");
         history.replaceState(null, "", "/workspace");
-      } else if (q.has("recover")) {
+      } else if (!configured() && !readOnly()) {
+        setMode("unavailable");
+        return;
+      } else if (q.has("recover") && supa) {
+        if (!(await supa.auth.getSession()).data.session) {
+          setMode("reset");
+          setMessage("Recovery link expired. Request a new one.");
+          return;
+        }
         setMode("recover");
         return;
       } else if (q.has("signup")) {
@@ -54,6 +73,18 @@ export default function Workspace() {
         await refresh();
       else setMode("login");
     }
+    function expired() {
+      if (readOnly()) return;
+      sessionStorage.removeItem("tt");
+      sessionStorage.removeItem("sample");
+      setData(undefined);
+      setPassword("");
+      setMode("login");
+    }
+    window.addEventListener("sessionexpired", expired);
+    const listener = supa?.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") expired();
+    });
     const timer = setTimeout(
       () =>
         start().catch(() => {
@@ -66,17 +97,22 @@ export default function Workspace() {
     );
     return () => {
       on = false;
+      window.removeEventListener("sessionexpired", expired);
+      listener?.data.subscription.unsubscribe();
       clearTimeout(timer);
     };
   }, []);
   async function logout() {
-    if (supa && !readOnly()) await supa.auth.signOut();
-    else if (!supa) await request("/local", "DELETE");
+    if (supa && !readOnly()) {
+      const { error } = await supa.auth.signOut({ scope: "local" });
+      if (error) throw error;
+    } else if (!supa && !readOnly()) await request("/local", "DELETE");
     sessionStorage.removeItem("tt");
     sessionStorage.removeItem("sample");
     router.replace("/");
   }
   async function submit() {
+    if (!configured()) throw Error("Service unavailable");
     if (supa) {
       const creds = { email, password };
       const r =
@@ -114,9 +150,16 @@ export default function Workspace() {
     await refresh();
   }
   const notice = message && (
-    <button className="notice" role="alert" onClick={() => setMessage("")}>
-      {message} ×
-    </button>
+    <div className="notice" role="alert">
+      <span>{message}</span>
+      <button
+        type="button"
+        aria-label="Dismiss message"
+        onClick={() => setMessage("")}
+      >
+        ×
+      </button>
+    </div>
   );
   if (data)
     return (
@@ -137,7 +180,13 @@ export default function Workspace() {
     <main className="gate">
       {notice}
       <Brand />
-      {mode === "loading" ? (
+      {mode === "unavailable" ? (
+        <div className="panel stack">
+          <h1>Sign-in unavailable</h1>
+          <p>This deployment needs a configured API and Supabase project.</p>
+          <a href="/workspace?demo">Explore the read-only demo →</a>
+        </div>
+      ) : mode === "loading" ? (
         <div className="skeleton" role="status">
           Opening workspace…
         </div>

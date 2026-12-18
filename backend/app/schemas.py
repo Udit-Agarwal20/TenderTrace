@@ -36,6 +36,7 @@ class Finding(Fact):
     review: str | None = None
     advice: str | None = None
     automatic: str | None = None
+    automatic_action: str | None = None
 
 
 class Change(BaseModel):
@@ -67,6 +68,7 @@ class Run(BaseModel):
 
 
 class Workspace(BaseModel):
+    provider_available: bool
     account: str | None
     profile: ProfileOut
     projects: list[ProjectOut]

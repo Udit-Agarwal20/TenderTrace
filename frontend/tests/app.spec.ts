@@ -114,3 +114,118 @@ test("read-only hosted snapshot and PDF citations", async ({ page }) => {
   await page.getByRole("button", { name: /need attention/ }).click();
   await expect(page.getByLabel("Status")).toHaveValue("Gaps");
 });
+
+test("sign in, project management and vault correction", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/workspace");
+  await page.getByRole("heading", { name: "Sign in" }).waitFor();
+  await capture(page, "login");
+  await audit(page);
+  await page.getByText("Create an account").click();
+  await capture(page, "signup");
+  const email = "qa" + Date.now() + "@example.invalid";
+  const password = "sample-only-credential";
+  const fill = async () => {
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+  };
+  await fill();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Company name").waitFor();
+  await audit(page);
+  await page.getByText("Skip for now").click();
+  await page.getByText("New tender").click();
+  await capture(page, "new-project");
+  await audit(page);
+  await page.getByLabel("Tender name").fill("Demo maintenance");
+  await page.getByText("Create tender").click();
+  await page.getByText(/Upload the original/).waitFor();
+  await page.getByRole("button", { name: "Tenders", exact: true }).click();
+  await page.getByLabel("Search tenders").fill("maintenance");
+  page.once("dialog", (dialog) => dialog.accept("Renamed contract"));
+  await page.getByRole("button", { name: "Rename" }).click();
+  await expect(page.getByText(/No tenders here/)).toBeVisible();
+  await page.getByLabel("Search tenders").clear();
+  await page.getByText("Renamed contract").waitFor();
+  await page.getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByText(/No tenders here/)).toBeVisible();
+  await page.getByLabel("Project status").selectOption("1");
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText(/No tenders here/)).toBeVisible();
+  await page.getByRole("button", { name: "Document vault" }).click();
+  const file = page.locator("input[type=file]");
+  await file.setInputFiles("../demo/ISO.pdf");
+  await page.getByLabel("Expiry").fill("2028-01-01");
+  await page.getByText("Save correction").click();
+  await expect(page.getByText(/User reviewed/)).toBeVisible();
+  await file.setInputFiles("../demo/ISO.pdf");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "already exists" }),
+  ).toBeVisible();
+  await audit(page);
+  await page.getByRole("button", { name: "Dismiss message" }).click();
+  await page.getByText("Sign out").click();
+  await expect(page).toHaveURL("/");
+  await page.getByText("Sign in", { exact: true }).click();
+  await fill();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Document vault" }).click();
+  await expect(page.getByLabel("Expiry")).toHaveValue("2028-01-01");
+  expect(errors).toEqual([]);
+});
+
+test("responsive review across workspace, vault, reports and settings", async ({
+  page,
+}) => {
+  await page.goto("/workspace?demo");
+  await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+  async function inspect(name: string) {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await audit(page);
+    await capture(page, name);
+    for (const width of [360, 768]) {
+      await page.setViewportSize({ width, height: 860 });
+      expect
+        .soft(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          name + " " + width,
+        )
+        .toBe(true);
+    }
+  }
+  await page.getByText("Settings", { exact: true }).click();
+  await inspect("settings");
+  await page.getByText("Tenders", { exact: true }).click();
+  await inspect("projects");
+  await page.getByText("Document vault", { exact: true }).click();
+  await page.getByText("Open PDF").waitFor();
+  await inspect("vault");
+  await page.getByText("Dashboard", { exact: true }).first().click();
+  await page
+    .getByRole("button", {
+      name: "Electrical maintenance contract",
+      exact: true,
+    })
+    .click();
+  await page.getByText("Manage files and analysis").click();
+  await page.getByText(/Source files/).click();
+  await page
+    .getByRole("button", { name: /Electrical-AMC-v1.pdf · 2 pages/ })
+    .click();
+  await expect(
+    page.locator("iframe[title='Electrical-AMC-v1.pdf']"),
+  ).toBeVisible();
+  await page.getByText("Manage files and analysis").click();
+  await page.getByText("Amendments", { exact: true }).click();
+  await inspect("amendments");
+  await page.getByText("Report", { exact: true }).click();
+  await inspect("report");
+  await page.getByLabel("Status").selectOption("Missing");
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.emulateMedia({ media: "print" });
+  const pdf = await page.pdf({ format: "A4" });
+  expect(pdf.length).toBeGreaterThan(5000);
+});

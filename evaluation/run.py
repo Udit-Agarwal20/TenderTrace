@@ -6,8 +6,11 @@ import sys
 import time
 from pathlib import Path
 
+from benchmark import evaluate_cases
+
 from app.config import ROOT, cfg
 from app.extraction import extract
+from app.jobs import engine
 from app.model import Provider
 from app.parser import parse
 from app.verification import assess, compare
@@ -86,10 +89,13 @@ def run(ai):
         )
         add("public exact precision", hits, len(rows))
         add("public exact recall", hits, len(example["clauses"]))
+    times = evaluate_cases(ai, add)
     print(
         json.dumps(
             dict(
-                engine=ai.engine if ai else "Rules v1",
+                engine=engine(ai),
+                excerpt_latency_ms=times,
+                estimated_usd=ai.estimated_cost() if ai else 0,
                 scores=scores,
                 seconds=round(time.perf_counter() - start, 4),
                 peak_rss_native=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -100,8 +106,11 @@ def run(ai):
     )
 
 
-run(None)
-if "--live" in sys.argv:
+if "--live" not in sys.argv:
+    run(None)
+else:
     if not cfg.ai_key:
         sys.exit("Configure AI_KEY first")
+    if not cfg.live_evaluation:
+        sys.exit("Set LIVE_EVALUATION=true explicitly for this command only")
     run(Provider())

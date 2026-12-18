@@ -5,12 +5,20 @@ import type { Props } from "./shell";
 import { Project, Fact, Finding, request, readOnly, blob } from "./api";
 import { Upload, Status, Preview, Pager } from "./shared";
 
-export function Tender(props: Props & { project: Project; vault: () => void }) {
+export function Tender(
+  props: Props & { project: Project; initial: string; vault: () => void },
+) {
   const { project, data, task, refresh, busy, vault } = props;
   const docs = data.documents.filter((d) => d.project === project.id);
   const runs = data.runs.filter((r) => r.project === project.id);
-  const [tab, change] = useState("Evidence"),
-    [id, setId] = useState(""),
+  const [preview, setPreview] = useState("");
+  const [tab, change] = useState(
+      runs.some((r) => r.id === props.initial) ? "Amendments" : "Evidence",
+    ),
+    [id, setId] = useState(
+      runs.find((r) => r.id === props.initial || r.document === props.initial)
+        ?.id || "",
+    ),
     [q, setQ] = useState(""),
     [cat, setCat] = useState(""),
     [status, setStatus] = useState(""),
@@ -87,6 +95,7 @@ export function Tender(props: Props & { project: Project; vault: () => void }) {
         {f.condition && <p>{f.condition}</p>}
         <strong>{f.reason}</strong>
         <p>{f.action}</p>
+        {f.warning && f.warning !== f.reason && <p>Review · {f.warning}</p>}
         {f.advice && <p>AI suggestion · {f.advice}</p>}
         {f.sources.map((x) => (
           <div className="stack proof" key={x.id}>
@@ -150,16 +159,20 @@ export function Tender(props: Props & { project: Project; vault: () => void }) {
                 <summary>Source files ({docs.length})</summary>
                 {docs.map((d) => (
                   <div key={d.id} className="between">
-                    <span>
+                    <button
+                      className="link"
+                      aria-expanded={preview === d.id}
+                      onClick={() => setPreview(preview === d.id ? "" : d.id)}
+                    >
                       {d.name} · {d.count} pages
-                    </span>
+                    </button>
                     {!locked && (
                       <button
                         className="danger"
                         onClick={() => {
                           if (
                             confirm(
-                              "Delete this PDF and all analysis history for this tender?",
+                              "Delete this PDF and its analysis history, including later comparisons for this tender?",
                             )
                           )
                             void task(async () => {
@@ -171,6 +184,9 @@ export function Tender(props: Props & { project: Project; vault: () => void }) {
                       >
                         Delete
                       </button>
+                    )}
+                    {preview === d.id && (
+                      <Preview id={d.id} name={d.name} count={d.count} />
                     )}
                   </div>
                 ))}
@@ -205,7 +221,7 @@ export function Tender(props: Props & { project: Project; vault: () => void }) {
       {!run ? (
         <div className="panel">
           {!data.profile.ai &&
-            "Rules only cover turnover, GST, experience, ISO, manufacturer letters and deadlines. Check all other clauses manually. "}{" "}
+            "Rule-based extraction may miss clauses and table entries. Verify against the source. "}{" "}
           Upload the original tender PDF to start. Add revised PDFs here later
           to compare clauses.
         </div>
@@ -290,6 +306,7 @@ export function Tender(props: Props & { project: Project; vault: () => void }) {
                 {filtered.slice(page * 10, page * 10 + 10).map((f) => (
                   <button
                     key={f.id}
+                    aria-pressed={f === finding}
                     onClick={() => {
                       select(f.id);
                       if (matchMedia("(max-width:850px)").matches)
@@ -401,7 +418,17 @@ export function Tender(props: Props & { project: Project; vault: () => void }) {
                           <>
                             <blockquote>{x.quote}</blockquote>
                             <Status value={x.status} />
-                            <button className="link" onClick={() => show(x)}>
+                            <button
+                              className="link"
+                              onClick={() => {
+                                show(x);
+                                requestAnimationFrame(() =>
+                                  document
+                                    .querySelector(".preview")
+                                    ?.scrollIntoView({ block: "center" }),
+                                );
+                              }}
+                            >
                               {x.name} · p. {x.page} ↗
                             </button>
                           </>

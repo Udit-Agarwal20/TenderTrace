@@ -5,3 +5,7 @@
 5. Amendments and reports — synthetic PDF runs generated with PostgreSQL. Fixed false header matches. Comparison, historical results, printable report and CSV implemented.
 6. Verification — 13 Pytest cases and 4 Playwright journeys passed locally. Next production build, strict type check, Ruff and ESLint passed. Chromium screenshots rechecked after layout revisions. Rule-based evaluation recorded separately. Real AI, Supabase and cloud verification remain open.
 7. Submission — published https://github.com/Udit-Agarwal20/TenderTrace on main. [Linux CI](https://github.com/Udit-Agarwal20/TenderTrace/actions/runs/50168800991) passed all checks for the application commit. Screenshots, setup, diagrams, assessment, benchmark and demo script included. Vercel was signed out, Render's token expired and no managed Supabase project, AI credential or owned domain was supplied. No cloud infrastructure provisioned. Follow deployment.md to complete hosted verification and add a verified URL.
+
+## Submission audit follow-up
+
+Rules v2 recovered 4/4 original and 7/12 additional public clauses. The expanded local suite passed 17 Pytest cases and six Chromium journeys. Both migrations ran against local platform table stand-ins. See [audit](audit.md) and [evaluation](evaluation.md). Managed Auth, Storage, live AI, deployment and DNS verification still require access.

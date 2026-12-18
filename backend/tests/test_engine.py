@@ -114,3 +114,60 @@ def test_changes_and_csv():
     b = fields("Valid ISO 9001 certificate required.", True)
     assert {x["kind"] for x in compare(a, b)} == {"Added", "Removed"}
     assert "'=BAD" in export([{"title": "=BAD", "sources": []}])
+
+
+def test_clause_boundaries_and_caution():
+    text = "Applicants must submit a signed affidavit. Bidders shall hold\nprofessional indemnity insurance."
+    rows = fields(text, True)
+    assert [r["category"] for r in rows] == ["Declaration", "Insurance"]
+    assert all(r["quote"] in text for r in rows)
+    assert (
+        fields("Manufacturer authorization is optional.", True)[0]["mandatory"] is False
+    )
+    assert (
+        fields("The bidder shall provide a maintenance schedule.", True)[0]["category"]
+        == "Requirement"
+    )
+    assert fields("GST registration is not required.", True)[0]["warning"]
+    assert (
+        verify(
+            fields("GST registration required.", True)[0],
+            fields("GST registration active but suspended."),
+            None,
+        )["status"]
+        == "Review"
+    )
+
+
+def test_period_precedes_ranking_and_history():
+    r = fields("Minimum turnover INR 25 lakh for FY 2025-26.", True)[0]
+    facts = fields("Turnover INR 1 million FY 2023-24\nTurnover INR 26 lakh FY 2025-26")
+    assert verify(r, facts, None)["status"] == "Supported"
+    old = fields(
+        "Minimum turnover INR 25 lakh FY 2023-24.\nMinimum turnover INR 45 lakh FY 2025-26.",
+        True,
+    )
+    new = fields(
+        "Minimum turnover INR 25 lakh FY 2025-26.\nMinimum turnover INR 25 lakh FY 2023-24.",
+        True,
+    )
+    changes = compare(old, new)
+    assert len(changes) == 1 and changes[0]["before"]["period"] == "FY 2025-26"
+
+
+def test_untrusted_provider_order_and_cost(monkeypatch):
+    from app.config import cfg
+
+    ai = Provider()
+    monkeypatch.setattr(
+        ai, "request", lambda *_: {"data": [{"index": 1, "embedding": [1, 0]}]}
+    )
+    with pytest.raises(ValueError):
+        ai.embed(["quoted"])
+    monkeypatch.setattr(cfg, "ai_base", "https://api.openai.com/v1")
+    monkeypatch.setattr(cfg, "ai_model", "gpt-4.1-mini")
+    monkeypatch.setattr(cfg, "embed_model", "text-embedding-3-small")
+    ai.usage = {"input": 20000, "output": 4000, "embedding": 10000}
+    assert ai.estimated_cost() == 0.0146
+    monkeypatch.setattr(cfg, "ai_model", "other")
+    assert ai.estimated_cost() is None

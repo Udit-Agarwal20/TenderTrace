@@ -28,8 +28,13 @@ def clean(row):
 def verify(r, facts, reference, ai=None):
     cat = r["category"]
     same = [x for x in facts if x["category"].lower() == cat.lower()]
-    ranked = sorted(same or facts, key=lambda f: similarity(r, f), reverse=True)
-    refs = ranked[:4] if same else []
+    # Narrow by period before sending any context to the model.
+    compatible = [x for x in same if not r["period"] or x["period"] == r["period"]]
+
+    def rank(items):
+        return sorted(items, key=lambda f: similarity(r, f), reverse=True)
+
+    refs = rank(compatible or same)[:4]
     advice = None
 
     def result(status, reason, action):
@@ -53,14 +58,21 @@ def verify(r, facts, reference, ai=None):
         return review(
             "Submission date recorded. Confirm the time and portal instructions."
         )
-    if ai and ranked:
+    if same and not compatible:
+        return review("Financial periods do not match.")
+    same = compatible
+    if ai and facts:
+        alternatives = rank(
+            [x for x in facts if x["category"].casefold() != cat.casefold()]
+        )
+        ranked = (refs + alternatives)[:4]
         j = ai.judge(r["quote"], [f["quote"] for f in ranked[:4]])
         if j.index is not None:
             best = ranked[j.index]
             refs = [best] + [x for x in refs if x != best]
             if not re.search(r"\d", j.reason + j.action):
                 advice = j.reason + " " + j.action
-            if not same or j.verdict != "candidate":
+            if best not in same or j.verdict != "candidate":
                 return review("Possible semantic match. Confirm scope.")
         elif same or j.verdict != "unrelated":
             return review("Evidence relevance uncertain.")
@@ -72,14 +84,9 @@ def verify(r, facts, reference, ai=None):
         )
     if any(x["warning"] or x["condition"] for x in same):
         return review("Ambiguous evidence. Check source.")
-    if r["period"]:
-        same = [x for x in same if x["period"] == r["period"]]
-        if not same:
-            return review("Financial periods do not match.")
-        refs = same[:4]
     if len(same) > 4:
         return review("Multiple records. Confirm which one applies.")
-    f = same[0]
+    f = refs[0]
     try:
         if cat in ("Turnover", "Experience"):
             if cat == "Turnover" and not r["period"]:
@@ -172,11 +179,27 @@ def assess(reqs, facts, ai):
 def compare(old, new):
     remaining = old.copy()
     changes = []
+    pending = []
+    # Reserve identical clauses before pairing edits, even when order changes.
     for item in new:
+        identical = next(
+            (
+                x
+                for x in remaining
+                if x["category"] == item["category"] and x["quote"] == item["quote"]
+            ),
+            None,
+        )
+        if identical is not None:
+            remaining.remove(identical)
+        else:
+            pending.append(item)
+    for item in pending:
         candidates = [
             x
             for x in remaining
-            if x["category"] == item["category"] or similarity(x, item) > 0.83
+            if (x["category"] == item["category"] and similarity(x, item) >= 0.42)
+            or (x.get("vector") and item.get("vector") and similarity(x, item) > 0.83)
         ]
         best = max(candidates, key=lambda x: similarity(x, item), default=None)
         if best is None:

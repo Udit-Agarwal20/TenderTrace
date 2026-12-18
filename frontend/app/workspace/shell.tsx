@@ -44,6 +44,7 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
     [search, filter] = useState(""),
     [archived, archive] = useState(false),
     [page, setPage] = useState(0);
+  const [target, setTarget] = useState("");
   const demo = !!sessionStorage.getItem("sample"),
     locked = readOnly();
   const active = projects.filter((p) => !p.archived);
@@ -57,17 +58,37 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
     .map((p) => runs.find((r) => r.project === p.id && r.results))
     .flatMap((r) => r?.results || []);
   useEffect(() => {
-    const pending = runs.some(
+    if (busy || locked) return;
+    const pending = runs.filter(
       (r) =>
         !["Failed", "Ready"].includes(r.phase) &&
         Date.now() - Date.parse(r.created) < 900000,
     );
-    if (pending) {
-      const t = setTimeout(() => void task(refresh), 3000);
-      return () => clearTimeout(t);
+    if (!pending.length) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const current: Record<string, string> = await request("/progress");
+        if (stopped) return;
+        if (pending.some((r) => current[r.id] !== r.phase)) {
+          await task(refresh);
+          return;
+        }
+      } catch {
+        if (!stopped) await task(refresh);
+        return;
+      }
+      timer = setTimeout(poll, 3000);
     }
-  }, [runs, task, refresh]);
-  function go(v: string) {
+    timer = setTimeout(poll, 3000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [runs, task, refresh, busy, locked]);
+  function go(v: string, record = "") {
+    setTarget(record);
     setView(v);
     filter("");
     setPage(0);
@@ -75,6 +96,7 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
     window.scrollTo(0, 0);
   }
   function change(path: string, body: unknown) {
+    setPage(0);
     void task(async () => {
       await request(path, "PATCH", body);
       await refresh();
@@ -113,7 +135,7 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
               : profile.category || "Set up your profile"}
           </span>
           <span>
-            {profile.ai ? "External AI enabled" : "Rules only · 6 categories"}
+            {profile.ai ? "External AI enabled" : "Rules only · check coverage"}
           </span>
         </div>
         <div className="content stack">
@@ -258,7 +280,7 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
                   <button
                     className="link"
                     key={d.id}
-                    onClick={() => go(d.project || "Document vault")}
+                    onClick={() => go(d.project || "Document vault", d.id)}
                   >
                     <FileText size={17} />
                     {d.name}
@@ -277,7 +299,7 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
                     <button
                       className="link"
                       key={r.id}
-                      onClick={() => go(r.project)}
+                      onClick={() => go(r.project, r.id)}
                     >
                       <History size={18} />
                       {projects.find((p) => p.id === r.project)?.name} ·{" "}
@@ -363,9 +385,10 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
                   type="checkbox"
                   name="ai"
                   defaultChecked={profile.ai}
-                  disabled={locked}
+                  disabled={locked || (!data.provider_available && !profile.ai)}
                 />{" "}
                 Enable AI extraction and matching
+                {!data.provider_available && " (provider unavailable)"}
               </label>
               <p>
                 When enabled, extracted tender and company text is sent to the
@@ -385,12 +408,13 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
               )}
             </form>
           )}
-          {view === "Document vault" && <Vault {...props} />}
+          {view === "Document vault" && <Vault {...props} initial={target} />}
           {project && (
             <Tender
               {...props}
               key={project.id}
               project={project}
+              initial={target}
               vault={() => go("Document vault")}
             />
           )}
@@ -403,11 +427,11 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
     </div>
   );
 }
-function Vault(props: Props) {
+function Vault(props: Props & { initial: string }) {
   const { data, task, refresh } = props;
   const [q, setQ] = useState(""),
     [cat, setCat] = useState(""),
-    [id, select] = useState(""),
+    [id, select] = useState(props.initial),
     [page, setPage] = useState(0);
   const docs = data.documents.filter((d) => !d.project);
   const shown = docs.filter(
@@ -418,7 +442,16 @@ function Vault(props: Props) {
   const d = shown.find((x) => x.id === id) || shown[page * 10];
   return (
     <>
-      <Upload {...props} />
+      <Upload
+        {...props}
+        refresh={async () => {
+          setQ("");
+          setCat("");
+          select("");
+          setPage(0);
+          await refresh();
+        }}
+      />
       <p>
         Reusable across your tenders. Reanalyze a tender after changing company
         evidence.
@@ -458,6 +491,7 @@ function Vault(props: Props) {
             <button
               key={x.id}
               className={"pick " + (x === d ? "selected" : "")}
+              aria-pressed={x === d}
               onClick={() => select(x.id)}
             >
               {x.name}
@@ -514,6 +548,7 @@ function Vault(props: Props) {
                   Category
                   <input
                     name="category"
+                    maxLength={60}
                     required
                     defaultValue={f.category}
                     disabled={readOnly()}
@@ -523,6 +558,7 @@ function Vault(props: Props) {
                   Value
                   <input
                     name="value"
+                    maxLength={200}
                     defaultValue={f.value || ""}
                     disabled={readOnly()}
                   />
@@ -546,11 +582,14 @@ function Vault(props: Props) {
                 onClick={() => {
                   if (
                     confirm(
-                      "Delete this file and all analysis snapshots containing potentially related data across the workspace? Reanalysis will be required.",
+                      "Delete this file and workspace analyses created or updated since its upload? Reanalysis will be required.",
                     )
                   )
                     void task(async () => {
                       await request("/documents/" + d.id, "DELETE");
+                      setPage(0);
+                      select("");
+                      setCat("");
                       await refresh();
                     });
                 }}

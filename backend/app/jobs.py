@@ -16,7 +16,7 @@ def provider(c):
 
 
 def engine(ai):
-    return ai.engine if ai else "Rules v1"
+    return ai.engine if ai else "Rules v2"
 
 
 def enqueue(c, project, document=None):
@@ -38,7 +38,8 @@ def process(owner, run):
         with db(owner) as c:
             if (
                 not c.execute(
-                    "update runs set phase=%s,updated=now() where id=%s", (name, run)
+                    "update runs set phase=%s,updated=now() where id=%s and phase not in ('Failed','Ready')",
+                    (name, run),
                 ).rowcount
                 and name != "Failed"
             ):
@@ -104,7 +105,7 @@ def process(owner, run):
             )
         with db(owner) as c:
             c.execute(
-                """update runs set phase='Ready',results=%s,changes=%s,previous=%s,updated=now() where id=%s""",
+                """update runs set phase='Ready',results=%s,changes=%s,previous=%s,updated=now() where id=%s and phase='Verifying'""",
                 (Jsonb(results), Jsonb(changes), previous and previous["id"], run),
             )
     except Exception as exc:

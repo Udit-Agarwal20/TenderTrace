@@ -42,6 +42,12 @@
   gap: 17px;
 }
 .notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  font-size: 14px;
+  width: max-content;
   position: fixed;
   top: 14px;
   left: 50%;
@@ -497,5 +503,26 @@ iframe {
   }
   .summary:after {
     display: none;
+  }
+}
+.notice button {
+  padding: 3px 10px;
+  font-size: 20px;
+  background: transparent;
+  border-color: currentColor;
+}
+.manage .preview {
+  width: 100%;
+}
+.manage .between {
+  padding-block: 4px;
+}
+@media (max-width: 480px) {
+  .tabs button {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .preview a {
+    margin-left: 0;
   }
 }

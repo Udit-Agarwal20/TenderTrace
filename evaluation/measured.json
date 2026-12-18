@@ -1,5 +1,20 @@
 {
-  "engine": "Rules v1",
+  "engine": "Rules v2",
+  "excerpt_latency_ms": [
+    0.045,
+    0.054,
+    0.064,
+    0.07,
+    0.076,
+    0.093,
+    0.094,
+    0.109,
+    0.11,
+    0.12,
+    0.13,
+    0.163
+  ],
+  "estimated_usd": 0,
   "scores": {
     "page and exact quote": [
       12,
@@ -34,15 +49,55 @@
       2
     ],
     "public exact precision": [
-      1,
-      1
+      4,
+      4
     ],
     "public exact recall": [
-      1,
+      4,
       4
+    ],
+    "extended public precision": [
+      7,
+      10
+    ],
+    "extended public recall": [
+      7,
+      12
+    ],
+    "extended public span recall": [
+      9,
+      12
+    ],
+    "extended public grounded quotes": [
+      10,
+      10
+    ],
+    "extended public negative lines flagged": [
+      0,
+      5
+    ],
+    "extended synthetic precision": [
+      15,
+      16
+    ],
+    "extended synthetic recall": [
+      15,
+      15
+    ],
+    "extended synthetic span recall": [
+      15,
+      15
+    ],
+    "extended synthetic grounded quotes": [
+      16,
+      16
+    ],
+    "extended synthetic negative lines flagged": [
+      1,
+      8
     ]
   },
-  "seconds": 0.0103,
-  "peak_rss_native": 52576256,
+  "seconds": 0.0108,
+  "peak_rss_native": 67895296,
   "usage": {}
 }

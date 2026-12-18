@@ -1,0 +1,66 @@
+[
+  {"id":"075392-2025","page":4,"lines":[
+    ["Turnover","Minimum turnover requirement of £1,700,000 per annum over the last two financial years."],
+    ["Financial","Minimum liquidity ratio of 1.0 and gearing ratio below 90%."]
+  ]},
+  {"id":"018118-2023","page":6,"lines":[
+    ["Insurance","- Employers Liability Insurance (5 million GBP)"],
+    ["Insurance","- Public Liability Insurance (10 million GBP)"],
+    ["Financial","- In addition, providers must satisfy the Council's financial probity assessment"]
+  ]},
+  {"id":"001926-2026","page":6,"lines":[
+    [null,"Lot 1. Major Works"],
+    ["Submission","Tenders must be submitted via the Council's ProContract portal."]
+  ]},
+  {"id":"064066-2025","page":49,"lines":[
+    ["Insurance","c. Professional Indemnity Insurance = £5,000,000"],
+    ["Certification","- IASME Cyber Assurance Level 2 or ISO27007 2022"]
+  ]},
+  {"id":"044968-2025","page":3,"lines":[
+    [null,"71315400 - Building-inspection services"],
+    [null,"Contract locations"],
+    ["Insurance","The Contractor shall have the minimum levels of insurance indicated within the Tender\ndocuments in place at contract award."]
+  ]},
+  {"id":"026506-2024","page":6,"lines":[
+    ["Experience","Minimum number of relevant examples: 3"],
+    ["Experience","Examples of contracts with similar nature in the last 3 years"],
+    [null,"Section IV. Procedure"]
+  ]},
+  {"id":"014023-2026","page":4,"lines":[
+    ["Experience","The examples must be from the past three years."],
+    [null,"Organisational Standards"]
+  ]},
+  {"id":"synthetic-civil","lines":[
+    [null,"NOTICE / ROAD REPAIRS"],
+    ["Turnover","The contractor must report annual turnover of at least INR 1.2 crore for FY 2024-25."],
+    ["Experience","Submit proof of completion of two similar works."],
+    ["Security","Bid security of INR 60,000 is required."],
+    ["Exemption","Registered micro enterprises are exempt from the tender fee."]
+  ]},
+  {"id":"synthetic-care","lines":[
+    [null,"Background and objectives"],
+    ["Certification","Providers shall maintain a valid nursing home licence."],
+    ["Declaration","A signed declaration of non-blacklisting must accompany the bid."],
+    ["Insurance","The supplier must hold professional indemnity cover."],
+    ["Submission","Responses must be filed electronically."]
+  ]},
+  {"id":"synthetic-attachments","lines":[
+    ["GST","GST registration is mandatory."],
+    ["Registration","Attach a copy of your Udyam certificate."],
+    ["Deadline","Bids must be received by 2027-05-01."],
+    ["Fee","The bidder shall pay a processing fee of INR 500."]
+  ]},
+  {"id":"synthetic-optional","lines":[
+    [null,"Contents: previous experience and annual turnover"],
+    ["Authorization","Manufacturer authorization is optional."],
+    ["ISO","Submit a valid ISO 14001 certificate."],
+    ["Requirement","Bidders must provide a disaster recovery plan."],
+    [null,"The office will open on Monday."]
+  ]},
+  {"id":"synthetic-negatives","lines":[
+    [null,"Annual turnover"],
+    [null,"Experience and qualifications"],
+    [null,"The company archived its old GST registration in 2021."],
+    [null,"This summary describes the previous insurance contract."]
+  ]}
+]

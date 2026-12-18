@@ -1,0 +1,103 @@
+{
+  "engine": "Rules v1",
+  "excerpt_latency_ms": [
+    0.008,
+    0.01,
+    0.011,
+    0.012,
+    0.017,
+    0.017,
+    0.022,
+    0.025,
+    0.035,
+    0.04,
+    0.04,
+    0.051
+  ],
+  "estimated_usd": 0,
+  "scores": {
+    "page and exact quote": [
+      12,
+      12
+    ],
+    "status": [
+      12,
+      12
+    ],
+    "top evidence including absence": [
+      12,
+      12
+    ],
+    "threshold or date exact": [
+      6,
+      6
+    ],
+    "demo precision": [
+      12,
+      12
+    ],
+    "demo recall": [
+      12,
+      12
+    ],
+    "change precision": [
+      2,
+      2
+    ],
+    "change recall": [
+      2,
+      2
+    ],
+    "public exact precision": [
+      1,
+      1
+    ],
+    "public exact recall": [
+      1,
+      4
+    ],
+    "extended public precision": [
+      1,
+      1
+    ],
+    "extended public recall": [
+      1,
+      12
+    ],
+    "extended public span recall": [
+      1,
+      12
+    ],
+    "extended public grounded quotes": [
+      1,
+      1
+    ],
+    "extended public negative lines flagged": [
+      0,
+      5
+    ],
+    "extended synthetic precision": [
+      4,
+      8
+    ],
+    "extended synthetic recall": [
+      4,
+      15
+    ],
+    "extended synthetic span recall": [
+      4,
+      15
+    ],
+    "extended synthetic grounded quotes": [
+      8,
+      8
+    ],
+    "extended synthetic negative lines flagged": [
+      4,
+      8
+    ]
+  },
+  "seconds": 0.0141,
+  "peak_rss_native": 52756480,
+  "usage": {}
+}

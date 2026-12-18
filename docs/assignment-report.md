@@ -22,9 +22,9 @@ For an Indian electrical contractor, a correct turnover number alone does not an
 
 ## Verification and release
 
-Local tests passed for 13 Pytest cases and four Chromium journeys. Production build, strict TypeScript, linting and selected automated accessibility checks passed. [Measured evaluation](evaluation.md) records 12/12 rule-based synthetic statuses, 2/2 changed categories and 1/4 recall on a small external sample. The model adapter was tested with mocks. No model key was available to establish live performance.
+Local tests passed for 17 Pytest cases and six Chromium journeys. Production build, strict TypeScript, linting and selected automated accessibility checks passed. [Measured evaluation](evaluation.md) records 12/12 rule-based synthetic statuses, 2/2 changed categories and 4/4 recall on the original public regression set. On the expanded public excerpts, precision was 7/10 and recall was 7/12. The [audit](audit.md) identifies remaining coverage and operational risks. The model adapter was tested with mocks. No model key was available to establish live performance.
 
-[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. Managed Supabase, email delivery, public deployment and a personal domain remain unverified. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, add parser isolation and security testing, validate live provider behavior and expand the real tender sample. [Presentation outline](demo-script.md).
+[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. Managed Supabase, email delivery, public deployment and a personal domain remain unverified. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, strengthen the upload worker sandbox and run hosted security checks, validate live provider behavior and expand the real tender sample. [Presentation outline](demo-script.md).
 
 ## Evaluation rubric
 

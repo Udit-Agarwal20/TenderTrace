@@ -2,6 +2,7 @@ import re
 from datetime import date
 from decimal import Decimal
 
+from .clauses import TYPES, classify, segments
 from .model import FieldData
 from .parser import chunks
 
@@ -9,22 +10,6 @@ MONEY = r"(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d+)?)\s*(lakhs?|lacs?|crores?|cr\b)?"
 YEAR = r"(\d+(?:\.\d+)?)\s*years?\b"
 DATE = r"\d{4}-\d{2}-\d{2}"
 PERIOD = r"FY\s*\d{4}-\d{2,4}"
-TYPES = {
-    "Turnover": ("Annual turnover", "Audited statement", r"\bturnover\b"),
-    "GST": ("GST registration", "GST certificate", r"\bGST registration\b"),
-    "Experience": ("Relevant experience", "Completion letter", r"\bexperience\b"),
-    "ISO": ("ISO certification", "Valid ISO certificate", r"\bISO\b"),
-    "Authorization": (
-        "Manufacturer authorization",
-        "Manufacturer letter",
-        r"manufacturer authori[sz]ation",
-    ),
-    "Deadline": (
-        "Submission deadline",
-        "Submission confirmation",
-        r"submission deadline",
-    ),
-}
 
 
 def first(pattern, s):
@@ -54,15 +39,11 @@ def number(s, cat):
 
 
 def baseline(text, tender):
-    for line in text.splitlines():
-        if len(line.split()) < 2 or ("/" in line and line.isupper()):
-            continue
-        for cat, (title, evidence, pattern) in TYPES.items():
-            if not first(pattern, line):
-                continue
+    for line in segments(text, tender):
+        for cat, title, evidence, mandatory, warning in classify(line, tender):
             val = first(
                 {"Turnover": MONEY, "Experience": YEAR, "Deadline": DATE}.get(
-                    cat, r"active\b|ISO\s*\d+"
+                    cat, r"\bactive\b|ISO\s*\d+" if cat in ("GST", "ISO") else MONEY
                 ),
                 line,
             )
@@ -70,16 +51,15 @@ def baseline(text, tender):
                 title=title,
                 category=cat,
                 quote=line,
-                mandatory=True if tender else None,
+                mandatory=mandatory,
                 condition=None,
                 evidence=evidence,
                 value=val,
                 op=">=" if tender and first(r"minimum|at least", line) else None,
                 period=first(PERIOD, line),
                 expires=first(DATE, line) if cat == "ISO" else None,
-                warning=None,
+                warning=warning,
             )
-            break
 
 
 def extract(doc, ai):
@@ -103,6 +83,11 @@ def extract(doc, ai):
                 q,
             ):
                 row["warning"] = "Check conditions or exceptions"
+            if first(
+                r"\b(?:withdrawn|revoked|suspended|inactive|superseded|invalid|cancelled|archived)\b",
+                q,
+            ):
+                row["warning"] = "Check current validity."
             if obj.category in TYPES and not first(TYPES[obj.category][2], q):
                 row["warning"] = "Check category against source"
             if obj.category in ("Turnover", "Experience"):
@@ -119,6 +104,13 @@ def extract(doc, ai):
                 not obj.value or first(r"ISO\s*\d+", q) != obj.value
             ):
                 row["warning"] = "Verify the standard number."
+            if obj.category == "Turnover" and (
+                first(
+                    r"\b(?:million|billion|thousand|hundred|k|mn|bn|USD|EUR|GBP)\b", q
+                )
+                or len(re.findall(PERIOD, q, re.I)) > 1
+            ):
+                row["warning"] = "Review multiple periods or unsupported units."
             if obj.category == "Deadline":
                 if len(re.findall(DATE, q)) != 1:
                     row["warning"] = "Multiple or unrecognized dates."

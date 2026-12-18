@@ -34,6 +34,12 @@ export function Upload({
   function send(files: FileList | null) {
     const file = files?.[0];
     if (!file || busy) return;
+    if (files && files.length > 1) {
+      void task(async () => {
+        throw Error("Upload one PDF at a time.");
+      });
+      return;
+    }
     void task(async () => {
       try {
         setProgress("Uploading…");
@@ -68,8 +74,10 @@ export function Upload({
         }}
       >
         <UploadCloud size={19} />
-        {progress ||
-          "Upload " + (project ? "tender or revision" : "company document")}
+        <span aria-live="polite">
+          {progress ||
+            "Upload " + (project ? "tender or revision" : "company document")}
+        </span>
         <small>Drop text PDF · 25 MB · 100 pages</small>
       </button>
     </>

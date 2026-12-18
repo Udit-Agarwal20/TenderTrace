@@ -16,6 +16,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
@@ -26,7 +27,7 @@ from .config import ROOT, cfg
 from .db import connect, db, file, init
 from .extraction import extract
 from .jobs import engine, enqueue, process, provider
-from .parser import parse
+from .parser import parse_upload
 from .reports import export
 from .schemas import Workspace
 from .verification import clean
@@ -78,6 +79,14 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    # FastAPI's default detail includes the original input, including passwords.
+    return JSONResponse(
+        {"detail": "Invalid request. Check required fields, formats and length."}, 422
+    )
+
+
 @app.exception_handler(httpx.HTTPError)
 @app.exception_handler(psycopg.Error)
 def unavailable(request, exc):
@@ -113,7 +122,8 @@ def snapshot(owner):
             "select id,name,archived,created from projects order by created desc"
         ).fetchall()
         docs = c.execute(
-            "select id,name,project,created,engine,jsonb_array_length(pages) as count,fields from documents order by created desc"
+            """select id,name,project,created,engine,jsonb_array_length(pages) as count,case when project is null then
+            (select jsonb_agg(f - 'vector') from jsonb_array_elements(fields) as f) end as fields from documents order by created desc"""
         ).fetchall()
         for d in docs:
             d["fields"] = (
@@ -130,10 +140,24 @@ def snapshot(owner):
         return dict(
             account=account and account["email"],
             profile=workspace,
+            provider_available=bool(cfg.ai_key),
             projects=projects,
             documents=docs,
             runs=runs,
         )
+
+
+@app.get("/progress")
+def progress(owner: Owner) -> dict[UUID, str]:
+    # Only return active job phases. Pollers fetch a snapshot when these change.
+    with db(owner) as c:
+        return {
+            row["id"]: row["phase"]
+            for row in c.execute(
+                """select id,phase from runs where phase not in ('Ready','Failed')
+              and updated>now()-interval '15 minutes'"""
+            )
+        }
 
 
 @app.get("/state", response_model=Workspace)
@@ -189,43 +213,71 @@ def update(owner: Owner, pid: UUID, p: Project) -> dict:
         )
 
 
-def ingest(owner, name, raw, project=None):
+def available(c, project):
+    require(
+        c.execute(
+            "select id from projects where id=%s for update", (project,)
+        ).fetchone()
+    )
+    if c.execute(
+        """select id from runs where project=%s and phase not in ('Ready','Failed')
+      and updated>now()-interval '15 minutes'""",
+        (project,),
+    ).fetchone():
+        raise HTTPException(
+            409,
+            "Wait for the active analysis to finish before submitting another version.",
+        )
+    c.execute(
+        """update runs set phase='Failed',updated=now() where project=%s and phase not in ('Ready','Failed')""",
+        (project,),
+    )
+
+
+def ingest(owner, name, raw, project=None, start=False):
+    checksum = digest(raw)
+    with db(owner) as c:
+        ensure(c, owner)
+        if project:
+            available(c, project)
+        if c.execute(
+            "select 1 from documents where project is not distinct from %s and digest=%s",
+            (project, checksum),
+        ).fetchone():
+            raise HTTPException(409, "This PDF already exists here.")
+        ai = provider(c)
     try:
-        pages = parse(raw)
+        pages = parse_upload(raw)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     doc = uuid4()
+    if not project:
+        try:
+            fields = extract(
+                dict(id=doc, project=None, name=name[:180], pages=pages), ai
+            )
+        except (ValueError, TimeoutError) as exc:
+            raise HTTPException(
+                422, "Could not validate extracted fields. Check PDF and retry."
+            ) from exc
     try:
         with db(owner) as c:
-            ensure(c, owner)
             if project:
-                require(
-                    c.execute(
-                        "select id from projects where id=%s", (project,)
-                    ).fetchone()
-                )
+                available(c, project)
             c.execute(
                 "insert into documents(owner,id,project,name,digest,pages) values(%s,%s,%s,%s,%s,%s)",
-                (owner, doc, project, name[:180], digest(raw), Jsonb(pages)),
+                (owner, doc, project, name[:180], checksum, Jsonb(pages)),
             )
             if not project:
-                ai = provider(c)
-                try:
-                    fields = extract(
-                        dict(id=doc, project=None, name=name, pages=pages), ai
-                    )
-                except (ValueError, TimeoutError) as e:
-                    raise HTTPException(
-                        422, "Could not validate extracted fields. Check PDF and retry."
-                    ) from e
                 c.execute(
                     "update documents set fields=%s,engine=%s where id=%s",
                     (Jsonb(fields), engine(ai), doc),
                 )
+            run = enqueue(c, project, doc) if project and start else None
             file(owner, doc, "POST", raw)
     except psycopg.errors.UniqueViolation as e:
         raise HTTPException(409, "This PDF already exists here.") from e
-    return doc
+    return doc, run
 
 
 @app.post("/documents", status_code=201)
@@ -236,12 +288,14 @@ def upload(
         pdf.filename or ""
     ).lower().endswith(".pdf"):
         raise HTTPException(415, "PDF required")
-    doc = ingest(
-        owner, Path(pdf.filename).name, pdf.file.read(cfg.max_mb * 1024**2 + 1), project
+    doc, run = ingest(
+        owner,
+        Path(pdf.filename).name,
+        pdf.file.read(cfg.max_mb * 1024**2 + 1),
+        project,
+        start=True,
     )
-    if project:
-        with db(owner) as c:
-            run = enqueue(c, project, doc)
+    if run:
         tasks.add_task(process, owner, run)
     return {"id": doc}
 
@@ -265,14 +319,20 @@ def remove(owner: Owner, doc: UUID) -> dict:
     with db(owner) as c:
         row = require(
             c.execute(
-                "delete from documents where id=%s returning project", (doc,)
+                "delete from documents where id=%s returning project,created", (doc,)
             ).fetchone()
         )
         # Snapshots contain source quotes and amendment history.
         if row["project"]:
-            c.execute("delete from runs where project=%s", (row["project"],))
+            c.execute(
+                "delete from runs where project=%s and created>=%s",
+                (row["project"], row["created"]),
+            )
         else:
-            c.execute("delete from runs")
+            c.execute(
+                "delete from runs where created>=%s or updated>=%s or phase not in ('Ready','Failed')",
+                (row["created"], row["created"]),
+            )
         file(owner, doc, "DELETE")
     return {}
 
@@ -294,6 +354,13 @@ def correct(owner: Owner, doc: UUID, index: int, data: Correction) -> dict:
         )["fields"]
         if not 0 <= index < len(fields):
             raise HTTPException(404)
+        if data.expires:
+            from datetime import date
+
+            try:
+                date.fromisoformat(data.expires)
+            except ValueError as exc:
+                raise HTTPException(422, "Enter an ISO expiry date") from exc
         f = fields[index]
         f.setdefault("original", {k: f[k] for k in ("value", "expires", "category")})
         f.update(
@@ -309,16 +376,7 @@ def correct(owner: Owner, doc: UUID, index: int, data: Correction) -> dict:
 @app.post("/projects/{pid}/analyze", status_code=202)
 def analyze(owner: Owner, pid: UUID, tasks: BackgroundTasks) -> dict:
     with db(owner) as c:
-        require(
-            c.execute(
-                "select id from projects where id=%s for update", (pid,)
-            ).fetchone()
-        )
-        if c.execute(
-            """select id from runs where project=%s and phase not in ('Ready','Failed') and updated>now()-interval '15 minutes'""",
-            (pid,),
-        ).fetchone():
-            raise HTTPException(409, "Analysis in progress")
+        available(c, pid)
         run = enqueue(c, pid)
     tasks.add_task(process, owner, run)
     return {"id": run}
@@ -342,6 +400,12 @@ def review(owner: Owner, run: UUID, index: int, data: Review) -> dict:
             raise HTTPException(404)
         r = results[index]
         r.setdefault("automatic", r["status"])
+        r.setdefault("automatic_action", r["action"])
+        r["action"] = (
+            "Keep the exemption justification with the bid."
+            if data.exempt
+            else r["automatic_action"]
+        )
         r.update(
             review=data.note, status="Not applicable" if data.exempt else r["automatic"]
         )

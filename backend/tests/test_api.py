@@ -203,3 +203,37 @@ def test_supabase_service_headers(monkeypatch):
     assert headers() == {"apikey": "sb_secret_test"}
     monkeypatch.setattr(cfg, "supabase_key", "legacy-test")
     assert headers()["Authorization"] == "Bearer legacy-test"
+
+
+def test_cors_origin_allowlist():
+    from fastapi import FastAPI
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+
+    settings = Settings(
+        origin=" https://tendertrace.uditagarwal.tech/ , *, https://tendertrace-chi.vercel.app "
+    )
+    assert settings.origins == [
+        "https://tendertrace.uditagarwal.tech",
+        "https://tendertrace-chi.vercel.app",
+    ]
+    probe = FastAPI()
+    probe.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.origins,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    @probe.get("/health")
+    def health():
+        return {"ok": True}
+
+    client = TestClient(probe)
+    for allowed in settings.origins:
+        res = client.get("/health", headers={"Origin": allowed})
+        assert res.headers.get("access-control-allow-origin") == allowed
+    disallowed = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in disallowed.headers

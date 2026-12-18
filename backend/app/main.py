@@ -74,7 +74,7 @@ async def guard(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[cfg.origin],
+    allow_origins=cfg.origins,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )

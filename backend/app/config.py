@@ -10,6 +10,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     local: bool = False
     origin: str = "http://localhost:3000"
+
+    @property
+    def origins(self) -> list[str]:
+        return [
+            item.strip().rstrip("/")
+            for item in self.origin.split(",")
+            if item.strip() and item.strip() != "*"
+        ]
+
     database_url: str = ""
     supabase_url: str = ""
     supabase_key: str = ""

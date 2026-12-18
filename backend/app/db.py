@@ -16,7 +16,8 @@ def init():
         pg.mkdir(parents=True, exist_ok=True, mode=0o700)
         cfg.database_url = get_server(pg).get_uri()
         with connect() as c:
-            c.execute((ROOT / "supabase/migrations/001_core.sql").read_text())
+            for migration in ("001_core.sql", "003_ai_quota.sql"):
+                c.execute((ROOT / "supabase/migrations" / migration).read_text())
             c.execute("""create table if not exists trace.accounts(id uuid primary key, email text unique, password text);
    create table if not exists trace.sessions(token text primary key, owner uuid references trace.accounts(id), expires timestamptz default now()+interval '7 days')""")
     elif not all([cfg.database_url, cfg.supabase_url, cfg.supabase_key]):

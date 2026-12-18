@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     ai_base: str = "https://api.openai.com/v1"
     ai_model: str = "gpt-4.1-mini"
     embed_model: str = "text-embedding-3-small"
+    ai_daily_attempts: int = 80
+    ai_daily_tokens: int = 400000
+    ai_service_daily_tokens: int = 2000000
+    ai_enabled: bool = False
+    evaluation_budget_usd: str = "0"
     live_evaluation: bool = False
     max_requests: int = 120
     max_tokens: int = 4000

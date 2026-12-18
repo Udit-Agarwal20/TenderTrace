@@ -1,0 +1,33 @@
+[
+  {"id":"translation","lines":[
+    ["Experience","Supply two client references for translation assignments delivered within the last four years."],
+    ["Certification","Lead linguists must hold a degree in translation studies."],
+    [null,"The estimated workload is 80 hours per month."]
+  ]},
+  {"id":"vehicle-hire","lines":[
+    ["Registration","Enclose the registration book for every proposed vehicle."],
+    ["Insurance","Each vehicle shall carry third-party motor insurance throughout the hire period."],
+    ["Declaration","A declaration that all drivers have been vetted must be signed by the proprietor."]
+  ]},
+  {"id":"canteen","lines":[
+    ["Certification","A current FSSAI licence is compulsory."],
+    ["Turnover","Annual turnover must be at least Rs. 18 lakh for FY 2024-25."],
+    ["Deadline","Offers received after 16:00 IST on 3 April 2027 will be rejected."],
+    [null,"The cafeteria seats 120 people."]
+  ]},
+  {"id":"equipment","lines":[
+    ["Security","Furnish an earnest money deposit of INR 12,500."],
+    ["Exemption","No deposit is payable by startups registered with the purchasing authority."],
+    ["Authorization","Resellers shall enclose the original maker’s written permission to sell the equipment."]
+  ]},
+  {"id":"hosting","lines":[
+    ["ISO","Submit ISO 27001 certification valid on the bid closing date."],
+    ["Submission","Only digitally signed proposals uploaded through the portal will be accepted."],
+    ["Financial","Net worth must be positive on 31 March 2026."]
+  ]},
+  {"id":"archived-information","lines":[
+    [null,"The preceding contract was awarded in 2023."],
+    [null,"The old tender fee was INR 2,000."],
+    [null,"Insurance rates have changed since the earlier procurement."]
+  ]}
+]

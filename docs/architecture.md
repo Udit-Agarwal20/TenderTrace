@@ -9,7 +9,7 @@ flowchart LR
   F -->|owner scoped transactions| P[(PostgreSQL)]
   F -->|private objects| S[Supabase Storage]
   F --> T[PyPDF and background analysis]
-  T -->|only with consent| M[Structured model and embeddings]
+  T -->|only with server approval, consent and quota| M[Structured model and embeddings]
   T --> R[Python checks and comparison]
   R --> P
   P --> F
@@ -19,6 +19,7 @@ flowchart LR
 ~~~mermaid
 erDiagram
   AUTH_USER ||--o| WORKSPACE : owns
+  WORKSPACE ||--o{ AI_USAGE : reserves
   WORKSPACE ||--o{ PROJECT : organizes
   WORKSPACE ||--o{ DOCUMENT : stores
   PROJECT o|--o{ DOCUMENT : versions
@@ -29,6 +30,12 @@ erDiagram
     text company
     text category
     boolean ai
+  }
+  AI_USAGE {
+    uuid owner PK,FK
+    date day PK
+    int attempts
+    bigint reserved_tokens
   }
   PROJECT {
     uuid owner PK,FK

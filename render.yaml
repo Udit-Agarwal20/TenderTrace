@@ -20,5 +20,5 @@ services:
         sync: false
       - key: SUPABASE_KEY
         sync: false
-      - key: AI_KEY
-        sync: false
+      - key: AI_ENABLED
+        value: "false"

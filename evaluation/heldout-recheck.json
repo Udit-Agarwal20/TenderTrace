@@ -1,0 +1,37 @@
+{
+  "engine": "Rules v3",
+  "excerpt_latency_ms": [
+    0.124,
+    0.144,
+    0.217,
+    0.221,
+    0.355,
+    1.78
+  ],
+  "estimated_usd": 0,
+  "scores": {
+    "held-out synthetic precision": [
+      7,
+      10
+    ],
+    "held-out synthetic recall": [
+      7,
+      14
+    ],
+    "held-out synthetic span recall": [
+      9,
+      14
+    ],
+    "held-out synthetic grounded quotes": [
+      10,
+      10
+    ],
+    "held-out synthetic negative lines flagged": [
+      1,
+      5
+    ]
+  },
+  "seconds": 0.0037,
+  "peak_rss_native": 67698688,
+  "usage": {}
+}

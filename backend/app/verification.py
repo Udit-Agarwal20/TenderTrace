@@ -34,6 +34,14 @@ def verify(r, facts, reference, ai=None):
     def rank(items):
         return sorted(items, key=lambda f: similarity(r, f), reverse=True)
 
+    if cat == "ISO" and r["value"]:
+
+        def standard(value):
+            return re.sub(r"\s+", "", value or "").upper()
+
+        compatible = [
+            x for x in compatible if standard(x["value"]) == standard(r["value"])
+        ]
     refs = rank(compatible or same)[:4]
     advice = None
 
@@ -59,7 +67,11 @@ def verify(r, facts, reference, ai=None):
             "Submission date recorded. Confirm the time and portal instructions."
         )
     if same and not compatible:
-        return review("Financial periods do not match.")
+        return review(
+            "Confirm the requested ISO standard."
+            if cat == "ISO"
+            else "Financial periods do not match."
+        )
     same = compatible
     if ai and facts:
         alternatives = rank(
@@ -123,12 +135,7 @@ def verify(r, facts, reference, ai=None):
                 "Confirm the latest applicable document.",
             )
         if cat == "ISO":
-            if (
-                not reference
-                or not f["expires"]
-                or not r["value"]
-                or r["value"] != f["value"]
-            ):
+            if not reference or not f["expires"] or not r["value"] or not f["value"]:
                 return review("Confirm certificate type and validity.")
             if not f["reviewed"] and (
                 first(DATE, f["quote"]) != f["expires"]

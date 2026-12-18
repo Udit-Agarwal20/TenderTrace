@@ -99,7 +99,11 @@ def unavailable(request, exc):
 def health() -> dict:
     with connect() as c:
         c.execute("select 1")
-    return {"ok": True, "local": cfg.local, "provider": bool(cfg.ai_key)}
+    return {
+        "ok": True,
+        "local": cfg.local,
+        "provider": bool(cfg.ai_enabled and cfg.ai_key),
+    }
 
 
 def require(row):
@@ -140,7 +144,7 @@ def snapshot(owner):
         return dict(
             account=account and account["email"],
             profile=workspace,
-            provider_available=bool(cfg.ai_key),
+            provider_available=bool(cfg.ai_enabled and cfg.ai_key),
             projects=projects,
             documents=docs,
             runs=runs,
@@ -176,7 +180,7 @@ class Profile(BaseModel):
 
 @app.patch("/profile")
 def profile(owner: Owner, p: Profile) -> dict:
-    if p.ai and not cfg.ai_key:
+    if p.ai and not (cfg.ai_enabled and cfg.ai_key):
         raise HTTPException(422, "AI is not configured on this server")
     with db(owner) as c:
         ensure(c, owner)
@@ -256,6 +260,10 @@ def ingest(owner, name, raw, project=None, start=False):
             fields = extract(
                 dict(id=doc, project=None, name=name[:180], pages=pages), ai
             )
+        except RuntimeError as exc:
+            raise HTTPException(
+                503, "AI processing unavailable. Check the provider account."
+            ) from exc
         except (ValueError, TimeoutError) as exc:
             raise HTTPException(
                 422, "Could not validate extracted fields. Check PDF and retry."

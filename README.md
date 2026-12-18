@@ -16,7 +16,7 @@ TenderTrace helps Indian MSMEs, contractors, government suppliers and tender con
 - Create, search, rename and archive tender projects. Monitor deadlines, recent documents and gaps from PostgreSQL records.
 - Upload a tender and inspect findings against exact pages and quotations. Filter missing, expired, conflicting or insufficient evidence and explain any exemption decision.
 - Upload a revision, inspect side-by-side clause changes, compare previous results and rerun verification. Export all rows to CSV or print filtered findings to PDF.
-- Choose optional AI processing in Settings. The public sample contains synthetic data only.
+- AI processing is disabled by default. Settings requires both server availability and workspace consent. The public sample contains synthetic data only.
 
 ![Evidence and turnover shortfall](docs/screenshots/evidence.png)
 ![Original and revised clauses](docs/screenshots/amendments.png)
@@ -54,8 +54,9 @@ The hosted demo uses a read-only snapshot built with `LOCAL=true uv run python s
 | Scope | Variables |
 |---|---|
 | Backend mode | LOCAL defaults false. Set true only on a developer laptop. ORIGIN is the exact frontend origin. |
-| Managed environment | DATABASE_URL, SUPABASE_URL and server-only SUPABASE_KEY. Apply both [migrations](supabase/migrations/) in order. |
-| Optional external AI | AI_KEY, AI_BASE, AI_MODEL, EMBED_MODEL, MAX_TOKENS and MAX_REQUESTS. Default models are gpt-4.1-mini and text-embedding-3-small. |
+| Managed environment | DATABASE_URL, SUPABASE_URL and server-only SUPABASE_KEY. Apply all three [migrations](supabase/migrations/) in order. |
+| Optional external AI | AI_ENABLED defaults to false. AI_KEY, AI_BASE, AI_MODEL, EMBED_MODEL, MAX_TOKENS and MAX_REQUESTS. Default models are gpt-4.1-mini and text-embedding-3-small. |
+| AI limits | AI_DAILY_ATTEMPTS, AI_DAILY_TOKENS and AI_SERVICE_DAILY_TOKENS set UTC daily limits. See [deployment](docs/deployment.md). |
 | Upload limits | MAX_MB and MAX_PAGES default to 25 and 100. Keep the UI and bucket limits aligned. |
 | Browser | NEXT_PUBLIC_API, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY. Omit Supabase variables for local mode. |
 
@@ -72,6 +73,7 @@ cd backend
 LOCAL=true uv run pytest -q
 uv run ruff check app tests
 PYTHONPATH=. uv run python ../evaluation/run.py
+PYTHONPATH=. uv run python ../evaluation/run.py --heldout
 ~~~
 
 From frontend with the dev frontend stopped for the production build:
@@ -86,7 +88,7 @@ npm start
 
 With both servers running, use `npm test` from another frontend terminal. Use `SHOTS=1 npm test` to capture screenshots. The [CI workflow](.github/workflows/ci.yml) uses synthetic data without external AI.
 
-Local results were 17 Pytest cases and six Chromium journeys passing, plus a successful production build, TypeScript, ESLint and Ruff checks. The updated rules matched 12/12 demo statuses and all four original public clauses. On seven additional public excerpts they recovered 7/12 requirements with 7/10 precision. See the [audit](docs/audit.md) for the starting gaps. A mocked provider tests the contract. Live model quality has not been measured. See [evaluation](docs/evaluation.md) before interpreting these numbers.
+Local results were 21 Pytest cases and six Chromium journeys passing, plus a successful production build, TypeScript, ESLint and Ruff checks. The updated rules matched 12/12 demo statuses and all four original public clauses. On seven additional public excerpts they recovered 7/12 requirements with 7/10 precision. See the [audit](docs/audit.md) for the starting gaps. On six new synthetic cases the first test found 7/14 requirements. Removing two duplicate findings improved precision from 7/12 to 7/10 on rerun. OpenAI returned `insufficient_quota` on the first inference request, so live performance remains unmeasured. See [evaluation](docs/evaluation.md) before interpreting these numbers.
 
 ## Open-source references and notices
 
@@ -103,4 +105,4 @@ Preserve package licenses and included attribution on redistribution. Public ben
 
 ## Limitations and future scope
 
-This is preparation support. It cannot certify eligibility or authenticate documents. No bid is submitted. Rules can miss implicit requirements and misclassify unusual clauses. OCR is unavailable. Even a passing text-layer check can miss image content or table semantics. Always check original pages and amendments. User notes and labelled model suggestions require human judgment. The app provides a single-owner workspace, browser PDF viewing and manual retry after an interruption. The local demo is unsuitable for confidential records. Planned work includes a broader Indian evaluation set, benchmarked OCR and table extraction, per-account quotas, server pagination, stronger parser isolation and richer period and exemption logic.
+This is preparation support. It cannot certify eligibility or authenticate documents. No bid is submitted. Rules can miss implicit requirements and misclassify unusual clauses. OCR is unavailable. Even a passing text-layer check can miss image content or table semantics. Always check original pages and amendments. User notes and labelled model suggestions require human judgment. The app provides a single-owner workspace, browser PDF viewing and manual retry after an interruption. The local demo is unsuitable for confidential records. Planned work includes a broader Indian evaluation set, benchmarked OCR and table extraction, server pagination, stronger parser isolation and richer period and exemption logic.

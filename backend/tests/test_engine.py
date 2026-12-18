@@ -171,3 +171,16 @@ def test_untrusted_provider_order_and_cost(monkeypatch):
     assert ai.estimated_cost() == 0.0146
     monkeypatch.setattr(cfg, "ai_model", "other")
     assert ai.estimated_cost() is None
+
+
+def test_referenced_deadline_and_iso_scope():
+    request = fields(
+        "Valid ISO 9001 certification required until the submission deadline.", True
+    )
+    assert [x["category"] for x in request] == ["ISO"]
+    facts = fields("ISO 14001 valid until 2024-02-02\nISO9001 valid until 2028-01-01")
+    result = verify(request[0], facts, date(2027, 1, 1))
+    assert result["status"] == "Supported"
+    assert len(result["sources"]) == 1 and result["sources"][0]["value"] == "ISO9001"
+    assert verify(request[0], facts[:1], date(2027, 1, 1))["status"] == "Review"
+    assert fields("ISO 9001 and ISO 14001 required.", True)[0]["warning"]

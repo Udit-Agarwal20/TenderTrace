@@ -5,18 +5,20 @@ from .config import cfg
 from .db import db
 from .extraction import extract
 from .model import Provider
+from .quota import WorkspaceQuota
 from .verification import assess, compare
 
 
 def provider(c):
-    if c.execute("select ai from workspaces").fetchone()["ai"]:
-        if not cfg.ai_key:
+    workspace = c.execute("select owner,ai from workspaces").fetchone()
+    if workspace["ai"]:
+        if not cfg.ai_enabled or not cfg.ai_key:
             raise HTTPException(503, "AI provider unavailable")
-        return Provider()
+        return Provider(WorkspaceQuota(workspace["owner"]))
 
 
 def engine(ai):
-    return ai.engine if ai else "Rules v2"
+    return ai.engine if ai else "Rules v3"
 
 
 def enqueue(c, project, document=None):

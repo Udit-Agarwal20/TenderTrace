@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from benchmark import evaluate_cases
+from budget import Budget
 
 from app.config import ROOT, cfg
 from app.extraction import extract
@@ -26,6 +27,27 @@ def run(ai):
         correct, total = scores.get(k, (0, 0))
         scores[k] = correct + int(a), total + b
 
+    heldout = "--heldout" in sys.argv
+    if not heldout:
+        demo(ai, add)
+    times = evaluate_cases(ai, add, heldout)
+    print(
+        json.dumps(
+            dict(
+                engine=engine(ai),
+                excerpt_latency_ms=times,
+                estimated_usd=ai.estimated_cost() if ai else 0,
+                scores=scores,
+                seconds=round(time.perf_counter() - start, 4),
+                peak_rss_native=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                usage=ai.usage if ai else {},
+            ),
+            indent=2,
+        )
+    )
+
+
+def demo(ai, add):
     def read(name, tender):
         pages = parse((ROOT / "demo" / name).read_bytes())
         return pages, extract(dict(id=name, name=name, project=tender, pages=pages), ai)
@@ -89,21 +111,6 @@ def run(ai):
         )
         add("public exact precision", hits, len(rows))
         add("public exact recall", hits, len(example["clauses"]))
-    times = evaluate_cases(ai, add)
-    print(
-        json.dumps(
-            dict(
-                engine=engine(ai),
-                excerpt_latency_ms=times,
-                estimated_usd=ai.estimated_cost() if ai else 0,
-                scores=scores,
-                seconds=round(time.perf_counter() - start, 4),
-                peak_rss_native=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                usage=ai.usage if ai else {},
-            ),
-            indent=2,
-        )
-    )
 
 
 if "--live" not in sys.argv:
@@ -113,4 +120,11 @@ else:
         sys.exit("Configure AI_KEY first")
     if not cfg.live_evaluation:
         sys.exit("Set LIVE_EVALUATION=true explicitly for this command only")
-    run(Provider())
+    budget = Budget(
+        ROOT / "backend/.local/evaluation.sqlite", cfg.evaluation_budget_usd
+    )
+    ai = Provider(budget)
+    try:
+        run(ai)
+    finally:
+        print(json.dumps(budget.summary()), file=sys.stderr)

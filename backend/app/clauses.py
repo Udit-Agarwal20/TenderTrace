@@ -124,6 +124,26 @@ def classify(line, tender):
     # A payment exemption, e.g., is not proof of a payment obligation.
     if "Exemption" in kinds:
         kinds = ["Exemption"]
+    # Distinguish the object of a requirement from its descriptive terms.
+    if "ISO" in kinds and "Certification" in kinds:
+        other_qualifications = re.sub(
+            r"\bISO\s*\d+\s+certification\b", "", line, flags=re.I
+        )
+        if not re.search(TYPES["Certification"][2], other_qualifications, re.I):
+            kinds.remove("Certification")
+    if (
+        len(kinds) > 1
+        and "Deadline" in kinds
+        and re.search(
+            r"\b(?:on|until|at|through|before|by|as of) (?:the )?(?:bid )?(?:closing date|submission deadline|due date)\b",
+            line,
+            re.I,
+        )
+        and not re.search(
+            r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[ /.-]\w+[ /.-]\d{4})\b", line
+        )
+    ):
+        kinds.remove("Deadline")
     if len(kinds) > 1 and "Submission" in kinds:
         kinds.remove("Submission")
     for kind in kinds:

@@ -19,6 +19,7 @@ def test_journey():
         with TestClient(app) as client:
             assert client.get("/state").status_code in (401, 403)
             assert client.get("/health").json()["local"]
+            assert not client.get("/health").json()["provider"]
 
             def login(email):
                 token = client.post(
@@ -34,6 +35,12 @@ def test_journey():
             first = login("a@test.invalid")
             second = login("b@test.invalid")
             client.headers.update(first)
+            assert (
+                client.patch(
+                    "/profile", json={"company": "Test", "category": "C", "ai": True}
+                ).status_code
+                == 422
+            )
             pid = client.post("/projects", json={"name": "AMC"}).json()["id"]
 
             def upload(name, tender=False):
@@ -141,6 +148,43 @@ def test_hosted_schema_with_local_stubs(monkeypatch):
             with pytest.raises(errors.InsufficientPrivilege), db(b) as c:
                 c.execute(
                     "insert into projects(owner,name) values(%s,'forbidden')", (a,)
+                )
+            from concurrent.futures import ThreadPoolExecutor
+
+            from fastapi import HTTPException
+
+            from app.model import token_allowance
+            from app.quota import WorkspaceQuota
+
+            monkeypatch.setattr(cfg, "ai_enabled", True)
+            monkeypatch.setattr(cfg, "ai_key", "test-only")
+            monkeypatch.setattr(cfg, "ai_daily_attempts", 2)
+            monkeypatch.setattr(cfg, "ai_daily_tokens", token_allowance({}) * 2)
+            monkeypatch.setattr(cfg, "ai_service_daily_tokens", token_allowance({}) * 3)
+            with db(a) as c:
+                c.execute("update workspaces set ai=true")
+            with db(b) as c:
+                c.execute("insert into workspaces(owner) values(%s)", (b,))
+
+            def attempt(owner):
+                try:
+                    with WorkspaceQuota(owner).reserve("embeddings", {}):
+                        return True
+                except HTTPException as e:
+                    assert e.status_code == 429
+                    return False
+
+            assert not attempt(b)
+            with ThreadPoolExecutor(max_workers=4) as workers:
+                assert sum(workers.map(attempt, [a] * 6)) == 2
+            with db(b) as c:
+                assert c.execute("select * from ai_usage").fetchall() == []
+                c.execute("update workspaces set ai=true")
+            assert attempt(b) and not attempt(b)
+            with db(a) as c:
+                assert (
+                    c.execute("select attempts from ai_usage").fetchone()["attempts"]
+                    == 2
                 )
         finally:
             server.cleanup()

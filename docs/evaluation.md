@@ -1,22 +1,27 @@
 # Evaluation · 18 December 2026
 
-**Rules v2 caught 7 of 12 new public requirements under exact scoring.** The original four-clause regression set is now 4/4, but three of those four clauses describe insurance. That small result is a poor proxy for performance on a new tender. No live AI credentials or approved inference budget were available. The provider was tested with mocks only.
+**Rules v2 and v3 each caught 7 of 12 new public requirements under exact scoring.** The original four-clause regression set is now 4/4, but three of those four clauses describe insurance. That small result is a poor proxy for performance on a new tender.
+
+**Live evaluation stopped before the first extraction completed.** Authenticated metadata checks for `gpt-4.1-mini` and `text-embedding-3-small` returned HTTP 200. The first chat request returned HTTP 429 with `insufficient_quota`. The evaluator stopped without a retry. No completion, embedding or token usage was returned. Consequently there is no measured AI precision, recall, citation accuracy, evidence match, amendment score, latency or billable cost to compare with the baseline. Mock tests verify contracts only.
 
 ## Reproduce
 
-Run from backend with `PYTHONPATH=. uv run python ../evaluation/run.py`. See [original labels](../evaluation/gold.json), [expanded labels](../evaluation/cases.json), [v1 results](../evaluation/baseline-v1.json) and [v2 results](../evaluation/measured.json). V1 measurements used the previous application code with the additional excerpt scorer before rule changes. V2 uses the current code. The two versions share the same reference cases.
+From backend run `PYTHONPATH=. uv run python ../evaluation/run.py` for the [original](../evaluation/gold.json) and [expanded](../evaluation/cases.json) benchmarks. Append `--heldout` to run only the [six additional synthetic excerpts](../evaluation/heldout.json). Neither command uses a provider by default.
 
-A separate live command requires AI_KEY, an authorized spending limit at the provider and explicit opt-in. It sends only benchmark inputs to the configured API. It runs structured extraction, batched embeddings, retrieval, model-assisted matching and vector-based revision alignment. It prints counts and timing without printing document contents. Do not run on private data.
+The live path requires a funded AI_KEY and explicit approval for a cumulative dollar amount. Set EVALUATION_BUDGET_USD to that limit or a smaller amount in the evaluation environment. Keep AI_ENABLED=false. Use only the supplied synthetic and licensed inputs. The main run exercises extraction, embeddings, matching and amendment comparison. The second run tests extraction and embeddings on the additional cases.
 
 ~~~sh
 LIVE_EVALUATION=true PYTHONPATH=. uv run python ../evaluation/run.py --live
+LIVE_EVALUATION=true PYTHONPATH=. uv run python ../evaluation/run.py --live --heldout
 ~~~
 
-Usage is split into chat input, output and embedding tokens. Dollar estimates use the default [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) and [embedding](https://developers.openai.com/api/docs/models/text-embedding-3-small) list prices described in [deployment](deployment.md). Estimates are omitted for unsupported endpoints, different model names or absent usage data. Provider billing is authoritative. MAX_REQUESTS limits attempts per provider instance, not total account cost.
+All runs and retries from this checkout share `backend/.local/evaluation.sqlite`. Keep the ledger intact. Each attempt reserves an estimated upper bound before the network call, using serialized bytes, a protocol allowance and the maximum completion length. Reported chat input, output and embedding tokens replace the reservation with a list-price estimate. Unresolved attempts retain the reservation. The command prints cumulative usage to stderr even after an interrupted evaluation. This guard covers this local evaluator only. Provider billing is authoritative. Check [chat](https://developers.openai.com/api/docs/models/gpt-4.1-mini) and [embedding](https://developers.openai.com/api/docs/models/text-embedding-3-small) rates against [deployment](deployment.md) before authorizing runs. Other endpoints and model configurations are refused.
 
 ## Findings
 
-| Metric | Original rules | Revised rules | Live AI |
+[V1](../evaluation/baseline-v1.json) and [v2](../evaluation/measured.json) used the same labels. [V3](../evaluation/rules-v3.json) reproduced all 20 v2 scores on these cases. Its median excerpt time was 0.093 ms and the full offline run took 12.4 ms. The table retains the original two timing samples.
+
+| Metric | Rules v1 | Rules v2 | Live AI |
 |---|---:|---:|---|
 | Original public precision | 1/1 | 4/4 | Pending |
 | Original public recall | 1/4 | 4/4 | Pending |
@@ -37,6 +42,20 @@ Usage is split into chat input, output and embedding tokens. Dollar estimates us
 | Whole offline benchmark wall time | 14.1 ms | 10.8 ms | Pending |
 | Model calls and cost | 0 / $0 | 0 / $0 | Pending |
 
+### Six additional cases
+
+The labels were set before running v2. They cover translation services, vehicle hire, catering, equipment, hosting and an archived notice with no current requirements. There are 14 labelled requirements and five negative lines. Only the input text is passed to extraction. The cases are synthetic, without independent human adjudication.
+
+| Metric | [V2 first test](../evaluation/heldout-rules.json) | [V3 regression on the same text](../evaluation/heldout-recheck.json) |
+|---|---:|---:|
+| Exact precision | 7/12 (58.3%) | 7/10 (70%) |
+| Exact recall | 7/14 (50%) | 7/14 (50%) |
+| Exact text recall ignoring category | 9/14 | 9/14 |
+| Quotations found on the cited page | 12/12 | 10/10 |
+| Negative lines flagged | 1/5 | 1/5 |
+
+One clause asking for valid ISO certification also produced generic certification and deadline rows. V3 suppresses the overlapping labels and checks the requested ISO number before matching evidence. Separate tests cover spacing differences, multiple standards and conflicting certificates. The rerun measures a fix on known examples. Only the first test was held out. Recall remains limited, even when all emitted quotations can be found on the page. These short excerpts do not test evidence selection or revision tracking.
+
 ### Interpretation
 
 The original implementation recognized six topic patterns, discarded further matches on the same line and treated all hits as mandatory. The three original misses were distinct liability policies outside those patterns. V2 detects obligations, exceptions and supporting-document language across categories, preserves lower-case line wraps, and sends ambiguous cases for review. It can still miss implicit requirements, misclassify specialized labels and split sentences incorrectly. Matching a quotation proves it exists. It does not prove that the quotation supports the decision. The lower public precision reflects the trade-off of reviewing more candidates.
@@ -56,6 +75,6 @@ Contains public sector information licensed under the [Open Government Licence v
 
 ## Software verification
 
-17 passing Pytest cases cover decimal conversion, threshold and date boundaries, blank page rejection, hash and schema checks, contradictory evidence, period selection, multiline clauses, revision alignment, CSV safety, mocked provider contracts and two-account access. Both SQL migrations were applied locally to PostgreSQL with minimal platform table stand-ins. This does not validate Supabase Auth, object storage policies or an actual cloud project. Starlette emitted a deprecation warning for its httpx TestClient adapter.
+21 passing Pytest cases cover decimal conversion, threshold and date boundaries, blank page rejection, hash and schema checks, contradictory evidence, period selection, multiline clauses, revision alignment, CSV safety, mocked provider contracts, budget persistence, concurrent quota checks and two-account access. All three SQL migrations were applied locally to PostgreSQL with minimal platform table stand-ins. This does not validate Supabase Auth, object storage policies or an actual cloud project. Starlette emitted a deprecation warning for its httpx TestClient adapter.
 
 Six passing Chromium journeys on the local production build exercised signup, login, onboarding, settings, project creation and archive, document uploads and corrections, duplicate errors, synthetic analysis, review, comparison, filtered gaps, citations, CSV download, printing to PDF, logout, reload and snapshot mode. Axe ran on selected states with WCAG 2.0/2.1 A and AA tags. Screens were inspected at desktop and mobile sizes. Overflow checks included 360, 390, 768, 820, 1280 and 1440 pixel widths across the suite. No claim of full accessibility compliance, screen reader coverage, live recovery email delivery or hosted verification.

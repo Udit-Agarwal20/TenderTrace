@@ -7,8 +7,12 @@ from time import perf_counter
 from app.extraction import extract
 
 
-def evaluate_cases(ai, add):
-    cases = json.loads(Path(__file__).with_name("cases.json").read_text())
+def evaluate_cases(ai, add, heldout=False):
+    cases = json.loads(
+        Path(__file__)
+        .with_name("heldout.json" if heldout else "cases.json")
+        .read_text()
+    )
     times = []
     for case in cases:
         group = (
@@ -16,6 +20,8 @@ def evaluate_cases(ai, add):
             if case["id"].startswith("synthetic")
             else "extended public"
         )
+        if heldout:
+            group = "held-out synthetic"
         # Only unlabeled source text is passed to the pipeline.
         page = "\n".join(text for _, text in case["lines"])
         gold = {(category, text) for category, text in case["lines"] if category}

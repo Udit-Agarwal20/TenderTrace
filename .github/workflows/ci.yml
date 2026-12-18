@@ -8,6 +8,7 @@ jobs:
     timeout-minutes: 15
     env:
       LOCAL: "true"
+      AI_ENABLED: "false"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v5
@@ -26,6 +27,7 @@ jobs:
           .venv/bin/ruff check app tests
           .venv/bin/pytest -q
           PYTHONPATH=. .venv/bin/python ../evaluation/run.py
+          PYTHONPATH=. .venv/bin/python ../evaluation/run.py --heldout
       - name: Frontend checks
         working-directory: frontend
         run: |

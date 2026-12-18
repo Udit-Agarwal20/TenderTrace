@@ -111,6 +111,8 @@ def extract(doc, ai):
                 or len(re.findall(PERIOD, q, re.I)) > 1
             ):
                 row["warning"] = "Review multiple periods or unsupported units."
+            if obj.category == "ISO" and len(re.findall(r"\bISO\s*\d+", q, re.I)) != 1:
+                row["warning"] = "Confirm each standard individually."
             if obj.category == "Deadline":
                 if len(re.findall(DATE, q)) != 1:
                     row["warning"] = "Multiple or unrecognized dates."

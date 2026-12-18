@@ -9,6 +9,9 @@ flowchart LR
   F -->|owner scoped transactions| P[(PostgreSQL)]
   F -->|private objects| S[Supabase Storage]
   F --> T[PyPDF and background analysis]
+  F -->|bodyless authenticated demo request| D[Four fixed synthetic excerpts]
+  D -->|admission and shared result| P
+  D -->|approved inputs only on cache miss| M
   E[Offline fixture runner] -->|explicit live mode and unbilled project| M[Gemini structured output and embeddings]
   M --> Q[Local evaluation metrics]
   E --> Q
@@ -71,5 +74,7 @@ One owner is one workspace. The absence of a project marks reusable evidence. Ea
 All business queries switch to a non-login, non-bypass role with a transaction-local owner from authenticated identity. Only the server has privileged database and object credentials. Browser roles get no trace schema access. Owner policy checks use that local UUID. Object names are generated UUIDs. Reads require a matching document row. Local development substitutes isolated pgserver, private disk files and hashed seven-day bearer sessions with scrypt passwords. Keep it on loopback.
 
 Queued jobs are claimed by conditional SQL update and run in the FastAPI process. A restart can interrupt one. Use Reanalyze latest after the 15-minute lock window. Failed runs and new runs are separate records. No unattended retry daemon. Deleting a tender purges runs for that project from that PDF onward. Deleting company evidence clears active runs and those created or updated since upload. This can include unrelated later runs. Earlier unaffected snapshots are retained. The UI warns before deletion. Raw objects and SQL transactions cannot commit atomically, so reconcile orphaned files before production use. Deleting an auth account externally also requires server-side object cleanup.
+
+The signed-in POST /demo/turnover accepts no query or body. The handler uses only a server-defined sample. The demo event log has no document foreign keys. Only two restricted database functions grant access to its shared synthetic result and admission counters. Anonymous visitors can replay a reviewed static response. See [AI safeguards](ai-architecture.md#website-demo).
 
 API discovery is available at /docs. GET /state returns owner-filtered data without vectors. GET /progress returns a small active-job map so repeated polling need not load every report. POST /documents accepts multipart pdf and optional project query. POST /projects/{id}/analyze starts extraction and verification. PATCH /runs/{id}/{index} stores review, GET /runs/{id}/report emits CSV. Protected PDFs are loaded only on demand. Lists are paged in the browser. Very large histories need server pagination.

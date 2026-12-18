@@ -6,7 +6,15 @@ TenderTrace helps Indian MSMEs, contractors, government suppliers and tender con
 
 [Repository](https://github.com/Udit-Agarwal20/TenderTrace) · [CI](https://github.com/Udit-Agarwal20/TenderTrace/actions) · [Assignment report](docs/assignment-report.md) · [Demo script](docs/demo-script.md) · [Deployment guide](docs/deployment.md)
 
-**Live deployment** is pending Vercel, Render, Supabase and domain access. There is no verified public app URL yet. [Launch locally](http://localhost:3000/workspace?demo) after starting both servers below.
+[Open the public sample](https://tendertrace-chi.vercel.app/workspace?demo) · [Homepage](https://tendertrace-chi.vercel.app) · [Sign in](https://tendertrace-chi.vercel.app/workspace?signin) · [API health](https://tendertrace-api.onrender.com/health) · [API docs](https://tendertrace-api.onrender.com/docs) · [Submission checklist](docs/submission-checklist.md)
+
+**Start without an account.** Compare the two tender versions, follow the citations and download the CSV. Open Dashboard → Live AI Demo → View recorded Gemini result for the saved synthetic example.
+
+**Signed-in workflow.** Upload synthetic PDFs, run both tender revisions and open the fixed Gemini demo. A cold Render service may take time to wake. The first eligible demo runs on the server. Subsequent requests share the 24-hour result. [Live production screenshot](docs/screenshots/demo-live.png) · [Verification notes](docs/deployment.md).
+
+Email confirmation is enabled. [Supabase’s default mail service](https://supabase.com/docs/guides/auth/auth-smtp) delivers only to project team addresses. External reviewers can use the public sample without an account. Public email signup and recovery require a configured mail service.
+
+[Launch locally](http://localhost:3000/workspace?demo) after starting both servers below.
 
 ![TenderTrace home page](docs/screenshots/home.png)
 
@@ -16,10 +24,12 @@ TenderTrace helps Indian MSMEs, contractors, government suppliers and tender con
 - Create, search, rename and archive tender projects. Monitor deadlines, recent documents and gaps from PostgreSQL records.
 - Upload a tender and inspect findings against exact pages and quotations. Filter missing, expired, conflicting or insufficient evidence and explain any exemption decision.
 - Upload a revision, inspect side-by-side clause changes, compare previous results and rerun verification. Export all rows to CSV or print filtered findings to PDF.
-- Workspace uploads use rules only. The separate Gemini evaluator accepts reviewed synthetic and licensed public fixtures. The public sample contains synthetic data only.
+- Workspace uploads use rules only. The signed-in Gemini demo uses four fixed synthetic excerpts. The separate evaluation CLI accepts reviewed synthetic and licensed public fixtures.
 
 ![Evidence and turnover shortfall](docs/screenshots/evidence.png)
 ![Original and revised clauses](docs/screenshots/amendments.png)
+
+![Cached Gemini result for synthetic turnover clauses](docs/screenshots/demo-cached.png)
 
 [All application screenshots](docs/screenshots) · [Vault](docs/screenshots/vault.png) · [Report](docs/screenshots/report.png) · [Mobile review](docs/screenshots/mobile.png)
 
@@ -54,17 +64,17 @@ The hosted demo uses a read-only snapshot built with `LOCAL=true uv run python s
 | Scope | Variables |
 |---|---|
 | Backend mode | LOCAL defaults false. Set true only on a developer laptop. ORIGIN is the exact frontend origin. |
-| Managed environment | DATABASE_URL, SUPABASE_URL and server-only SUPABASE_KEY. Apply all three [migrations](supabase/migrations/) in order. |
-| Gemini evaluation | GEMINI_API_KEY and GEMINI_FREE_TIER_CONFIRMED belong only in the backend evaluation environment. AI_ENABLED stays false. No keys are needed for the app. |
+| Managed environment | DATABASE_URL, SUPABASE_URL and server-only SUPABASE_KEY. Apply all four [migrations](supabase/migrations/) in order. |
+| Optional fixed demo | Set LIVE_DEMO=true only with a dedicated unbilled Gemini project, server-side GEMINI_API_KEY and GEMINI_FREE_TIER_CONFIRMED=true. Keep DEMO_DAILY_LIMIT=1, AI_ENABLED=false and LIVE_EVALUATION=false on the server. No key is needed for rules or guest playback. |
 | Evaluation limits | GEMINI_RPM, GEMINI_TPM, GEMINI_RPD and the corresponding GEMINI_EMBEDDING_* limits are conservative local ceilings. Check [Google AI Studio](https://aistudio.google.com/rate-limit) first. |
 | Upload limits | MAX_MB and MAX_PAGES default to 25 and 100. Keep the UI and bucket limits aligned. |
 | Browser | NEXT_PUBLIC_API, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY. Omit Supabase variables for local mode. |
 
-**Privacy**. Google may use unpaid API content for product improvement under its [terms](https://ai.google.dev/gemini-api/terms). No workspace uploads, private records or personal information may be sent to this evaluator. Deleting company evidence clears active runs and workspace analyses created or updated since upload. Deleting a tender PDF removes its version history and later comparisons for that project. Use the vault or Manage files and analysis. Keep exports private.
+**Privacy**. Google may use unpaid API content for product improvement under its [terms](https://ai.google.dev/gemini-api/terms). No workspace uploads, private records or personal information may be sent to either Gemini path. Deleting company evidence clears active runs and workspace analyses created or updated since upload. Deleting a tender PDF removes its version history and later comparisons for that project. Use the vault or Manage files and analysis. Keep exports private.
 
 ## Architecture and AI
 
-Next.js App Router, React and strict TypeScript call FastAPI with bearer authentication. Supabase Auth identifies the workspace. PostgreSQL enforces row-level security and Storage holds private objects. FastAPI persists analysis phases and runs the work in process. PyPDF preserves each text page. The separate Gemini evaluation uses the official Google Gen AI SDK with schema-constrained generation and normalized 768-dimensional embeddings. Pydantic checks fields against exact quotes. Embeddings retrieve candidate proof for a grounded assessment. Python checks normalized rupees, periods, dates and conflicts. Revisions use semantic or lexical alignment. See [system and ER diagrams](docs/architecture.md) and [AI design](docs/ai-architecture.md).
+Next.js App Router, React and strict TypeScript call FastAPI with bearer authentication. Supabase Auth identifies the workspace. PostgreSQL enforces row-level security and Storage holds private objects. FastAPI persists analysis phases and runs the work in process. PyPDF preserves each text page. The isolated Gemini demo and evaluation use the official Google Gen AI SDK with schema-constrained generation and normalized 768-dimensional embeddings. Pydantic checks fields against exact quotes. Embeddings retrieve candidate proof for a grounded assessment. Python checks normalized rupees, periods, dates and conflicts. Revisions use semantic or lexical alignment. See [system and ER diagrams](docs/architecture.md) and [AI design](docs/ai-architecture.md).
 
 ## Test and evaluate
 
@@ -89,7 +99,7 @@ npm start
 
 With both servers running, use `npm test` from another frontend terminal. Use `SHOTS=1 npm test` to capture screenshots. The [CI workflow](.github/workflows/ci.yml) uses synthetic data without external AI.
 
-The local suite passed 29 Pytest cases, six Chromium journeys, the production build, TypeScript, ESLint and Ruff. The [evaluation report](docs/evaluation.md) covers free-tier setup, cache-only replay, the original rules baselines and [aggregate Gemini results](evaluation/gemini-results.json).
+The local suite passed 33 Pytest cases, seven Chromium journeys, the production build, TypeScript, ESLint and Ruff. The [evaluation report](docs/evaluation.md) covers free-tier setup, cache-only replay, the original rules baselines and [aggregate Gemini results](evaluation/gemini-results.json).
 
 **Selected model**. Both Flash-Lite models found 9/10 fresh requirements with 9/9 precision. Rules v3 found 7/10 with 7/8 precision. Gemini 3.1 Flash-Lite finished in 5.25 seconds versus 9.93 seconds for 3.5, which repeatedly encountered HTTP 503 on other runs. The default is `gemini-3.1-flash-lite` with `gemini-embedding-001`. The corrected 3.1 pipeline matched 12/12 demo statuses on recheck. It recovered 8/12 expanded public clauses with 8/12 precision, compared with 7/12 recall and 7/10 precision for rules. The evaluations use small samples and do not establish production accuracy.
 

@@ -1,5 +1,7 @@
 # TenderTrace · submission evidence
 
+[Open the public sample](https://tendertrace-chi.vercel.app/workspace?demo) · [API health](https://tendertrace-api.onrender.com/health) · [API docs](https://tendertrace-api.onrender.com/docs) · [Three-minute script](demo-script.md) · [Submission checklist](submission-checklist.md)
+
 **Review date** 18 December 2026. **Working name** TenderTrace, pending trademark and commercial clearance.
 
 ## Research and opportunity
@@ -19,16 +21,18 @@ For an Indian electrical contractor, a correct turnover number alone does not an
 ![Dashboard](screenshots/dashboard.png)
 ![Cited review](screenshots/evidence.png)
 ![Revised bid](screenshots/amendments.png)
+![Live production response on the fixed synthetic example](screenshots/demo-live.png)
+![Recorded Gemini response](screenshots/demo-cached.png)
 
 ## Verification and release
 
-Local tests passed for 29 Pytest cases and six Chromium journeys. Production build, strict TypeScript, linting and selected automated accessibility checks passed. [Measured evaluation](evaluation.md) records 12/12 rule-based synthetic statuses, 2/2 changed categories and 4/4 recall on the original public regression set. On the expanded public excerpts, precision was 7/10 and recall was 7/12. The [audit](audit.md) identifies remaining coverage and operational risks. Six further synthetic examples exposed overlapping labels. Rules v2 found 7/14 requirements with 7/12 precision. Rules v3 removed two duplicate predictions on the same cases. It distinguishes certificate validity from bid deadlines and checks the requested ISO standard before ranking certificates.
+Local tests passed for 33 Pytest cases and seven Chromium journeys. Production build, strict TypeScript, linting and selected automated accessibility checks passed. [Measured evaluation](evaluation.md) records 12/12 rule-based synthetic statuses, 2/2 changed categories and 4/4 recall on the original public regression set. On the expanded public excerpts, precision was 7/10 and recall was 7/12. The [audit](audit.md) identifies remaining coverage and operational risks. Six further synthetic examples exposed overlapping labels. Rules v2 found 7/14 requirements with 7/12 precision. Rules v3 removed two duplicate predictions on the same cases. It distinguishes certificate validity from bid deadlines and checks the requested ISO standard before ranking certificates.
 
 Google Gemini 3.1 Flash-Lite and gemini-embedding-001 completed structured extraction, retrieval, evidence judgments and amendment comparison on approved data. On five fresh synthetic cases both 3.1 and 3.5 found 9/10 requirements at 9/9 precision. Rules found 7/10 at 7/8 precision. We selected 3.1 for its lower measured latency and more reliable completion. The 3.5 main run remained incomplete after service errors.
 
 The first completed 3.1 evaluation matched 6/12 demo statuses. Correcting evidence labels and exact-source field handling raised this to 12/12 on a recheck with cached extraction and four new judgments. The recheck matched all four numerical thresholds and both modifications. Expanded public recall was 8/12 with 8/12 precision. The [evaluation report](evaluation.md) distinguishes fresh results from development regressions. The free project incurred an estimated $0 across 33 inference attempts. Private workspace processing stays rule-based.
 
-[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. Managed Supabase, email delivery, public deployment and a personal domain remain unverified. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, strengthen the upload worker sandbox and run hosted security checks and expand the real tender sample. [Presentation outline](demo-script.md).
+[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. Three Chromium journeys passed against the public Vercel sample. Guest playback shows a recorded result. In a signed-in production test, Gemini retrieved the right statement for both thresholds and detected the revision. The next request reused the database cache. Missing currency prefixes kept both findings in review. A separate production workflow verified all six uploads, evidence matching, two amendments, CSV export and denial of cross-account file and report access. Confirmation and recovery were tested with generated links. Email confirmation is enabled. [Supabase’s default mail service](https://supabase.com/docs/guides/auth/auth-smtp) delivers only to project team addresses. External reviewers can use the public sample without an account. Public email signup and recovery require a configured mail service. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, strengthen the upload worker sandbox, review retention and expand the real tender sample. [Presentation outline](demo-script.md).
 
 ## Evaluation rubric
 
@@ -36,7 +40,7 @@ The first completed 3.1 evaluation matched 6/12 demo statuses. Correcting eviden
 |---|---:|---|
 | Problem and research | 20 | Funding corroboration, market study, official procurement references and evidence limitations |
 | Originality | 10 | Bidder-specific proof review, corrections and amendment impact |
-| UI, backend, database and functionality | 10 | Screenshots, local workflows, migrations, PostgreSQL integration. Managed verification pending |
+| UI, backend, database and functionality | 10 | Screenshots, local workflows, migrations, PostgreSQL integration. Managed isolation and signed-in workflow verified |
 | AI | 10 | Extraction, retrieval, constrained judgment and semantic matching implemented. [Gemini evaluation](evaluation.md) completed on approved inputs |
 | GitHub, code quality and documentation | 10 | Public source, lockfiles, workflow, tests, reproducible demo and runbooks |
 | Total available | 60 | No self-awarded score |
@@ -48,6 +52,8 @@ The first completed 3.1 evaluation matched 6/12 demo statuses. Correcting eviden
 - [x] Evidence review, history, comparison, synthetic examples, CSV and printable reports
 - [x] Provider integration, deterministic evaluation, CI configuration and screenshots
 - [x] Verify live Gemini inference on synthetic and licensed public data
-- [ ] Verify Supabase email flow, private bucket and hosted RLS
-- [ ] Verify Render and Vercel deployments and add a live link
-- [ ] Connect and verify a personal domain
+- [x] Verify Supabase confirmation and recovery links, private bucket and hosted RLS
+- [x] Verify hosted Render workflows
+- [ ] Configure external SMTP and verify inbox delivery before opening registration to the public
+- [x] Verify the Vercel sample and publish its URL
+- [x] Use the assigned Vercel hostname for this submission

@@ -17,3 +17,9 @@ Rules v3 preserved the existing scores and removed two duplicate findings in a r
 ## Gemini evaluation
 
 The official Google SDK replaced the old adapter. Both Flash-Lite candidates completed the fresh cases. The selected 3.1 model also completed the main and earlier six-case evaluations. The [report](evaluation.md) records errors, requests, missing embedding token counts, timing and offline rechecks. The updated local suite passed 29 backend tests and six Chromium journeys. Workspace uploads remain isolated from Gemini.
+
+## Website release
+
+[CI for the controlled demo](https://github.com/Udit-Agarwal20/TenderTrace/actions/runs/50344516774) passed. The local suite passed 33 backend and seven Chromium tests. The fourth migration adds persistent admission and cache records. [Public sample](https://tendertrace-chi.vercel.app/workspace?demo) passed three hosted journeys. The [checklist](submission-checklist.md) tracks remaining verification.
+
+- Managed verification completed for [Supabase, Render and Vercel](deployment.md). Signed-in testing covered six uploads, comparison, reporting, isolation, a live fixed Gemini request and cache reuse. Generated auth links worked. External email delivery still needs SMTP. Use only synthetic records for the submission.

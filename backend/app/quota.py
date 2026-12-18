@@ -7,7 +7,27 @@ from fastapi import HTTPException
 
 from .config import cfg
 from .db import db
-from .model import token_allowance
+
+
+def token_allowance(payload):
+    import json
+
+    return (
+        len(json.dumps(payload, ensure_ascii=True).encode())
+        + 1024
+        + payload.get("max_output_tokens", 0)
+    )
+
+
+def require_free_project():
+    if not cfg.gemini_api_key.get_secret_value().strip():
+        raise RuntimeError("Set GEMINI_API_KEY in backend/.env")
+    if not cfg.gemini_free_tier_confirmed or not cfg.live_evaluation:
+        raise RuntimeError(
+            "Confirm an unbilled project and explicitly enable live evaluation"
+        )
+    if cfg.ai_enabled:
+        raise RuntimeError("Keep AI_ENABLED=false for free-tier evaluation")
 
 
 class WorkspaceQuota:
@@ -16,7 +36,7 @@ class WorkspaceQuota:
 
     @contextmanager
     def reserve(self, path, payload):
-        if not cfg.ai_enabled or not cfg.ai_key:
+        if not cfg.ai_enabled or not cfg.gemini_api_key.get_secret_value():
             raise HTTPException(503, "AI processing is disabled")
         with db(self.owner) as c:
             allowed = c.execute(

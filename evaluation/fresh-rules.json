@@ -1,0 +1,36 @@
+{
+  "engine": "Rules v3",
+  "scores": {
+    "fresh synthetic precision": [
+      7,
+      8
+    ],
+    "fresh synthetic recall": [
+      7,
+      10
+    ],
+    "fresh synthetic span recall": [
+      8,
+      10
+    ],
+    "fresh synthetic grounded quotes": [
+      8,
+      8
+    ],
+    "fresh synthetic negative lines flagged": [
+      0,
+      5
+    ]
+  },
+  "excerpt_latency_ms": [
+    0.053,
+    0.148,
+    0.185,
+    0.243,
+    2.194
+  ],
+  "seconds": 0.0045,
+  "peak_rss_native": 88178688,
+  "usage": {},
+  "estimated_usd": 0
+}

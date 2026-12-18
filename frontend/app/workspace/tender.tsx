@@ -228,7 +228,7 @@ export function Tender(
       ) : !run.results ? (
         <div role="status" className="panel">
           {run.phase === "Failed"
-            ? "Extraction failed. Check the text, AI configuration and source format, then retry."
+            ? "Extraction failed. Check the PDF format and selectable text, then retry."
             : run.phase + "… If interrupted, retry after 15 minutes."}
         </div>
       ) : (

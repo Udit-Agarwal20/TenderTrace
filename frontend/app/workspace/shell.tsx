@@ -388,13 +388,12 @@ export function Shell(props: Props & { logout: () => Promise<void> }) {
                   disabled={locked || (!data.provider_available && !profile.ai)}
                 />{" "}
                 Enable AI extraction and matching
-                {!data.provider_available && " (provider unavailable)"}
+                {!data.provider_available && " (disabled for uploads)"}
               </label>
               <p>
-                When enabled, extracted tender and company text is sent to the
-                configured external AI provider during uploads and analysis.
-                Turning this off stops future requests. Existing results remain
-                until deleted. Manage files in the vault and tender projects.
+                Workspace uploads use rule-based checks. Gemini evaluation is
+                limited to synthetic and licensed public examples. Your tender
+                and company documents are never sent to Gemini.
               </p>
               {!locked && (
                 <button disabled={busy} className="primary">
@@ -515,8 +514,8 @@ function Vault(props: Props & { initial: string }) {
             <small>{d.engine} · Text extraction</small>
             {!d.fields.length && (
               <p>
-                No facts recognized. Check the PDF manually or enable AI and
-                reanalyze.
+                No facts recognized. Check the source PDF and confirm it has
+                selectable text.
               </p>
             )}
             {d.fields.map((f, i) => (

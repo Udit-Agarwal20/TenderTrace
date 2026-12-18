@@ -16,7 +16,7 @@ TenderTrace helps Indian MSMEs, contractors, government suppliers and tender con
 - Create, search, rename and archive tender projects. Monitor deadlines, recent documents and gaps from PostgreSQL records.
 - Upload a tender and inspect findings against exact pages and quotations. Filter missing, expired, conflicting or insufficient evidence and explain any exemption decision.
 - Upload a revision, inspect side-by-side clause changes, compare previous results and rerun verification. Export all rows to CSV or print filtered findings to PDF.
-- AI processing is disabled by default. Settings requires both server availability and workspace consent. The public sample contains synthetic data only.
+- Workspace uploads use rules only. The separate Gemini evaluator accepts reviewed synthetic and licensed public fixtures. The public sample contains synthetic data only.
 
 ![Evidence and turnover shortfall](docs/screenshots/evidence.png)
 ![Original and revised clauses](docs/screenshots/amendments.png)
@@ -55,16 +55,16 @@ The hosted demo uses a read-only snapshot built with `LOCAL=true uv run python s
 |---|---|
 | Backend mode | LOCAL defaults false. Set true only on a developer laptop. ORIGIN is the exact frontend origin. |
 | Managed environment | DATABASE_URL, SUPABASE_URL and server-only SUPABASE_KEY. Apply all three [migrations](supabase/migrations/) in order. |
-| Optional external AI | AI_ENABLED defaults to false. AI_KEY, AI_BASE, AI_MODEL, EMBED_MODEL, MAX_TOKENS and MAX_REQUESTS. Default models are gpt-4.1-mini and text-embedding-3-small. |
-| AI limits | AI_DAILY_ATTEMPTS, AI_DAILY_TOKENS and AI_SERVICE_DAILY_TOKENS set UTC daily limits. See [deployment](docs/deployment.md). |
+| Gemini evaluation | GEMINI_API_KEY and GEMINI_FREE_TIER_CONFIRMED belong only in the backend evaluation environment. AI_ENABLED stays false. No keys are needed for the app. |
+| Evaluation limits | GEMINI_RPM, GEMINI_TPM, GEMINI_RPD and the corresponding GEMINI_EMBEDDING_* limits are conservative local ceilings. Check [Google AI Studio](https://aistudio.google.com/rate-limit) first. |
 | Upload limits | MAX_MB and MAX_PAGES default to 25 and 100. Keep the UI and bucket limits aligned. |
 | Browser | NEXT_PUBLIC_API, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY. Omit Supabase variables for local mode. |
 
-**Privacy**. External processing requires a configured server key and workspace opt-in. Extracted text including existing vault data may then leave the service. Verify provider retention before enabling it. Deleting company evidence clears active runs and workspace analyses created or updated since upload. Deleting a tender PDF removes its version history and later comparisons for that project. Use the vault or Manage files and analysis. Keep exports private.
+**Privacy**. Google may use unpaid API content for product improvement under its [terms](https://ai.google.dev/gemini-api/terms). No workspace uploads, private records or personal information may be sent to this evaluator. Deleting company evidence clears active runs and workspace analyses created or updated since upload. Deleting a tender PDF removes its version history and later comparisons for that project. Use the vault or Manage files and analysis. Keep exports private.
 
 ## Architecture and AI
 
-Next.js App Router, React and strict TypeScript call FastAPI with bearer authentication. Supabase Auth identifies the workspace. PostgreSQL enforces row-level security and Storage holds private objects. FastAPI persists analysis phases and runs the work in process. PyPDF preserves each text page. An OpenAI-compatible provider returns schema-constrained requirements and facts. Pydantic checks fields against exact quotes. Embeddings retrieve candidate proof for a grounded assessment. Python checks normalized rupees, periods, dates and conflicts. Revisions use semantic or lexical alignment. See [system and ER diagrams](docs/architecture.md) and [AI design](docs/ai-architecture.md).
+Next.js App Router, React and strict TypeScript call FastAPI with bearer authentication. Supabase Auth identifies the workspace. PostgreSQL enforces row-level security and Storage holds private objects. FastAPI persists analysis phases and runs the work in process. PyPDF preserves each text page. The separate Gemini evaluation uses the official Google Gen AI SDK with schema-constrained generation and normalized 768-dimensional embeddings. Pydantic checks fields against exact quotes. Embeddings retrieve candidate proof for a grounded assessment. Python checks normalized rupees, periods, dates and conflicts. Revisions use semantic or lexical alignment. See [system and ER diagrams](docs/architecture.md) and [AI design](docs/ai-architecture.md).
 
 ## Test and evaluate
 
@@ -74,6 +74,7 @@ LOCAL=true uv run pytest -q
 uv run ruff check app tests
 PYTHONPATH=. uv run python ../evaluation/run.py
 PYTHONPATH=. uv run python ../evaluation/run.py --heldout
+PYTHONPATH=. uv run python ../evaluation/run.py --fresh
 ~~~
 
 From frontend with the dev frontend stopped for the production build:
@@ -88,7 +89,9 @@ npm start
 
 With both servers running, use `npm test` from another frontend terminal. Use `SHOTS=1 npm test` to capture screenshots. The [CI workflow](.github/workflows/ci.yml) uses synthetic data without external AI.
 
-Local results were 21 Pytest cases and six Chromium journeys passing, plus a successful production build, TypeScript, ESLint and Ruff checks. The updated rules matched 12/12 demo statuses and all four original public clauses. On seven additional public excerpts they recovered 7/12 requirements with 7/10 precision. See the [audit](docs/audit.md) for the starting gaps. On six new synthetic cases the first test found 7/14 requirements. Removing two duplicate findings improved precision from 7/12 to 7/10 on rerun. OpenAI returned `insufficient_quota` on the first inference request, so live performance remains unmeasured. See [evaluation](docs/evaluation.md) before interpreting these numbers.
+The local suite passed 29 Pytest cases, six Chromium journeys, the production build, TypeScript, ESLint and Ruff. The [evaluation report](docs/evaluation.md) covers free-tier setup, cache-only replay, the original rules baselines and [aggregate Gemini results](evaluation/gemini-results.json).
+
+**Selected model**. Both Flash-Lite models found 9/10 fresh requirements with 9/9 precision. Rules v3 found 7/10 with 7/8 precision. Gemini 3.1 Flash-Lite finished in 5.25 seconds versus 9.93 seconds for 3.5, which repeatedly encountered HTTP 503 on other runs. The default is `gemini-3.1-flash-lite` with `gemini-embedding-001`. The corrected 3.1 pipeline matched 12/12 demo statuses on recheck. It recovered 8/12 expanded public clauses with 8/12 precision, compared with 7/12 recall and 7/10 precision for rules. The evaluations use small samples and do not establish production accuracy.
 
 ## Open-source references and notices
 
@@ -97,7 +100,7 @@ Local results were 21 Pytest cases and six Chromium journeys passing, plus a suc
 | [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Supabase JS](https://github.com/supabase/supabase-js), [FastAPI](https://github.com/fastapi/fastapi), [Pydantic](https://github.com/pydantic/pydantic) | MIT |
 | [PyPDF](https://github.com/py-pdf/pypdf), [HTTPX](https://github.com/encode/httpx), [Uvicorn](https://github.com/Kludex/uvicorn), [ReportLab](https://pypi.org/project/reportlab/) | BSD family |
 | [PostgreSQL](https://www.postgresql.org/), [psycopg](https://github.com/psycopg/psycopg) | PostgreSQL License and LGPL-3.0-only respectively |
-| [pgserver](https://github.com/orm011/pgserver), [Playwright](https://github.com/microsoft/playwright), [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 |
+| [Google Gen AI SDK](https://github.com/googleapis/python-genai), [pgserver](https://github.com/orm011/pgserver), [Playwright](https://github.com/microsoft/playwright), [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 |
 | [Lucide](https://github.com/lucide-icons/lucide), [Inter](https://github.com/rsms/inter), [Manrope](https://github.com/sharanda/manrope) | ISC with upstream icon notices, SIL OFL 1.1 for fonts |
 | [Docling](https://github.com/docling-project/docling) and [pgvector](https://github.com/pgvector/pgvector), evaluated for future use | MIT and PostgreSQL License respectively |
 

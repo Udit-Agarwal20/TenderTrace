@@ -1,18 +1,15 @@
 """Run the same independent reference labels against either engine."""
 
-import json
-from pathlib import Path
 from time import perf_counter
 
 from app.extraction import extract
 
 
-def evaluate_cases(ai, add, heldout=False):
-    cases = json.loads(
-        Path(__file__)
-        .with_name("heldout.json" if heldout else "cases.json")
-        .read_text()
-    )
+def case_text(case):
+    return "\n".join(text for _, text in case["lines"])
+
+
+def evaluate_cases(ai, add, cases, group_name=None):
     times = []
     for case in cases:
         group = (
@@ -20,10 +17,10 @@ def evaluate_cases(ai, add, heldout=False):
             if case["id"].startswith("synthetic")
             else "extended public"
         )
-        if heldout:
-            group = "held-out synthetic"
+        if group_name:
+            group = group_name
         # Only unlabeled source text is passed to the pipeline.
-        page = "\n".join(text for _, text in case["lines"])
+        page = case_text(case)
         gold = {(category, text) for category, text in case["lines"] if category}
         start = perf_counter()
         try:

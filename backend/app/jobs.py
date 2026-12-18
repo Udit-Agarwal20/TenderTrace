@@ -1,20 +1,15 @@
 from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 
-from .config import cfg
 from .db import db
-from .extraction import extract
-from .model import Provider
-from .quota import WorkspaceQuota
+from .extraction import extract, refresh_vectors
 from .verification import assess, compare
 
 
 def provider(c):
-    workspace = c.execute("select owner,ai from workspaces").fetchone()
-    if workspace["ai"]:
-        if not cfg.ai_enabled or not cfg.ai_key:
-            raise HTTPException(503, "AI provider unavailable")
-        return Provider(WorkspaceQuota(workspace["owner"]))
+    # Workspace consent, even a pre-migration opt-in, cannot authorize unpaid
+    # processing of user uploads. Only the separate fixture runner has a client.
+    return None
 
 
 def engine(ai):
@@ -63,17 +58,18 @@ def process(owner, run):
                 (job["document"],),
             ).fetchall()
             previous = c.execute(
-                """select r.id,d.fields,r.results from runs r join documents d on r.document=d.id
+                """select r.id,d.fields,r.results,r.engine,d.engine as field_engine from runs r join documents d on r.document=d.id
    where r.project=%s and r.phase='Ready' and r.document<>%s and r.created<%s order by r.created desc limit 1""",
                 (job["project"], job["document"], job["created"]),
             ).fetchone()
         facts = []
         for doc in docs:
-            if doc["fields"] is None or (
-                doc["engine"] != engine(ai)
-                and not any(x["reviewed"] for x in doc["fields"])
-            ):
-                fields = extract(doc, ai)
+            fields = doc["fields"]
+            if fields is None or doc["engine"] != engine(ai):
+                if fields and any(x["reviewed"] for x in fields):
+                    fields = refresh_vectors(fields, ai)
+                else:
+                    fields = extract(doc, ai)
                 with db(owner) as c:
                     c.execute(
                         "update documents set fields=%s,engine=%s where id=%s and fields is not distinct from %s",
@@ -84,8 +80,6 @@ def process(owner, run):
                             Jsonb(doc["fields"]) if doc["fields"] is not None else None,
                         ),
                     )
-            else:
-                fields = doc["fields"]
             if doc["project"]:
                 reqs = fields
             else:
@@ -94,7 +88,11 @@ def process(owner, run):
         results = assess(reqs, facts, ai)
         changes = []
         if previous:
-            vectors = {x["id"]: x.get("vector") for x in previous["fields"] or []}
+            vectors = {
+                x["id"]: x.get("vector")
+                for x in previous["fields"] or []
+                if ai and previous["engine"] == previous["field_engine"] == engine(ai)
+            }
             before = [
                 {**x, "vector": vectors.get(x["id"])} for x in previous["results"]
             ]

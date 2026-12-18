@@ -9,7 +9,13 @@ from app.config import ROOT, cfg
 from app.main import app
 
 
-def test_journey():
+def test_journey(monkeypatch):
+    # A stale environment toggle or legacy opt-in must never expose the free API.
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(cfg, "ai_enabled", True)
+    monkeypatch.setattr(cfg, "gemini_api_key", SecretStr("test-only"))
+    monkeypatch.setattr(cfg, "gemini_free_tier_confirmed", True)
     with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         cfg.data = Path(folder)
         from pgserver import get_server
@@ -152,12 +158,12 @@ def test_hosted_schema_with_local_stubs(monkeypatch):
             from concurrent.futures import ThreadPoolExecutor
 
             from fastapi import HTTPException
+            from pydantic import SecretStr
 
-            from app.model import token_allowance
-            from app.quota import WorkspaceQuota
+            from app.quota import WorkspaceQuota, token_allowance
 
             monkeypatch.setattr(cfg, "ai_enabled", True)
-            monkeypatch.setattr(cfg, "ai_key", "test-only")
+            monkeypatch.setattr(cfg, "gemini_api_key", SecretStr("test-only"))
             monkeypatch.setattr(cfg, "ai_daily_attempts", 2)
             monkeypatch.setattr(cfg, "ai_daily_tokens", token_allowance({}) * 2)
             monkeypatch.setattr(cfg, "ai_service_daily_tokens", token_allowance({}) * 3)

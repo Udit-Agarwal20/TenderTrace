@@ -1,0 +1,358 @@
+{
+  "provider": "Gemini Developer API",
+  "day_pacific": "2026-12-18",
+  "estimated_usd": 0,
+  "metadata_lookups": 3,
+  "automatic_retries": 0,
+  "manual_main_resumptions": {
+    "gemini-3.5-flash-lite": 3,
+    "gemini-3.1-flash-lite": 1
+  },
+  "usage": {
+    "gemini-3.1-flash-lite": {
+      "requests": 18,
+      "responses": 17,
+      "input_tokens": 5289,
+      "output_tokens": 7681,
+      "thinking_tokens": null,
+      "embedding_tokens": null,
+      "embedding_inputs": 0,
+      "statuses": {
+        "200": 17,
+        "504": 1
+      },
+      "median_success_ms": 2470
+    },
+    "gemini-3.5-flash-lite": {
+      "requests": 9,
+      "responses": 4,
+      "input_tokens": 1409,
+      "output_tokens": 1129,
+      "thinking_tokens": null,
+      "embedding_tokens": null,
+      "embedding_inputs": 0,
+      "statuses": {
+        "200": 4,
+        "503": 5
+      },
+      "median_success_ms": 7329.5
+    },
+    "gemini-embedding-001": {
+      "requests": 6,
+      "responses": 6,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thinking_tokens": null,
+      "embedding_tokens": null,
+      "embedding_inputs": 75,
+      "statuses": {
+        "200": 6
+      },
+      "median_success_ms": 1462.5
+    }
+  },
+  "benchmarks": {
+    "3.1 fresh": {
+      "engine": "google-gemini/gemini-3.1-flash-lite/gemini-embedding-001/768/v4",
+      "scores": {
+        "fresh synthetic precision": [
+          9,
+          9
+        ],
+        "fresh synthetic recall": [
+          9,
+          10
+        ],
+        "fresh synthetic span recall": [
+          9,
+          10
+        ],
+        "fresh synthetic grounded quotes": [
+          9,
+          9
+        ],
+        "fresh synthetic negative lines flagged": [
+          0,
+          5
+        ]
+      },
+      "seconds": 5.2529,
+      "rejected_quotes": 0,
+      "invalid_fields": 0,
+      "cached_batches": 0
+    },
+    "3.5 fresh": {
+      "engine": "google-gemini/gemini-3.5-flash-lite/gemini-embedding-001/768/v4",
+      "scores": {
+        "fresh synthetic precision": [
+          9,
+          9
+        ],
+        "fresh synthetic recall": [
+          9,
+          10
+        ],
+        "fresh synthetic span recall": [
+          9,
+          10
+        ],
+        "fresh synthetic grounded quotes": [
+          9,
+          9
+        ],
+        "fresh synthetic negative lines flagged": [
+          0,
+          5
+        ]
+      },
+      "seconds": 9.9283,
+      "rejected_quotes": 0,
+      "invalid_fields": 1,
+      "cached_batches": 0
+    },
+    "3.1 prior heldout": {
+      "engine": "google-gemini/gemini-3.1-flash-lite/gemini-embedding-001/768/v4",
+      "scores": {
+        "held-out synthetic precision": [
+          8,
+          13
+        ],
+        "held-out synthetic recall": [
+          8,
+          14
+        ],
+        "held-out synthetic span recall": [
+          13,
+          14
+        ],
+        "held-out synthetic grounded quotes": [
+          13,
+          13
+        ],
+        "held-out synthetic negative lines flagged": [
+          0,
+          5
+        ]
+      },
+      "seconds": 7.325,
+      "rejected_quotes": 0,
+      "invalid_fields": 1,
+      "cached_batches": 0
+    },
+    "3.1 main resumed": {
+      "engine": "google-gemini/gemini-3.1-flash-lite/gemini-embedding-001/768/v4",
+      "scores": {
+        "page and exact quote": [
+          10,
+          12
+        ],
+        "status": [
+          6,
+          12
+        ],
+        "top evidence including absence": [
+          10,
+          12
+        ],
+        "numeric threshold with units": [
+          4,
+          4
+        ],
+        "threshold or date exact": [
+          6,
+          6
+        ],
+        "demo precision": [
+          10,
+          12
+        ],
+        "demo recall": [
+          10,
+          12
+        ],
+        "change precision": [
+          2,
+          2
+        ],
+        "change recall": [
+          2,
+          2
+        ],
+        "public exact precision": [
+          3,
+          4
+        ],
+        "public exact recall": [
+          3,
+          4
+        ],
+        "extended public precision": [
+          8,
+          12
+        ],
+        "extended public recall": [
+          8,
+          12
+        ],
+        "extended public span recall": [
+          8,
+          12
+        ],
+        "extended public grounded quotes": [
+          12,
+          12
+        ],
+        "extended public negative lines flagged": [
+          0,
+          5
+        ],
+        "extended synthetic precision": [
+          11,
+          15
+        ],
+        "extended synthetic recall": [
+          11,
+          15
+        ],
+        "extended synthetic span recall": [
+          15,
+          15
+        ],
+        "extended synthetic grounded quotes": [
+          15,
+          15
+        ],
+        "extended synthetic negative lines flagged": [
+          0,
+          8
+        ]
+      },
+      "seconds": 65.479,
+      "rejected_quotes": 0,
+      "invalid_fields": 9,
+      "cached_batches": 2
+    },
+    "3.1 main validation recheck": {
+      "engine": "google-gemini/gemini-3.1-flash-lite/gemini-embedding-001/768/v4/validation-v2",
+      "scores": {
+        "page and exact quote": [
+          12,
+          12
+        ],
+        "status": [
+          12,
+          12
+        ],
+        "top evidence including absence": [
+          12,
+          12
+        ],
+        "numeric threshold with units": [
+          4,
+          4
+        ],
+        "threshold or date exact": [
+          6,
+          6
+        ],
+        "demo precision": [
+          12,
+          12
+        ],
+        "demo recall": [
+          12,
+          12
+        ],
+        "change precision": [
+          2,
+          2
+        ],
+        "change recall": [
+          2,
+          2
+        ],
+        "public exact precision": [
+          3,
+          4
+        ],
+        "public exact recall": [
+          3,
+          4
+        ],
+        "extended public precision": [
+          8,
+          12
+        ],
+        "extended public recall": [
+          8,
+          12
+        ],
+        "extended public span recall": [
+          8,
+          12
+        ],
+        "extended public grounded quotes": [
+          12,
+          12
+        ],
+        "extended public negative lines flagged": [
+          0,
+          5
+        ],
+        "extended synthetic precision": [
+          12,
+          15
+        ],
+        "extended synthetic recall": [
+          12,
+          15
+        ],
+        "extended synthetic span recall": [
+          15,
+          15
+        ],
+        "extended synthetic grounded quotes": [
+          15,
+          15
+        ],
+        "extended synthetic negative lines flagged": [
+          0,
+          8
+        ]
+      },
+      "seconds": 32.045,
+      "rejected_quotes": 0,
+      "invalid_fields": 7,
+      "cached_batches": 10
+    },
+    "3.1 heldout offline recheck": {
+      "engine": "google-gemini/gemini-3.1-flash-lite/gemini-embedding-001/768/v4/validation-v2",
+      "scores": {
+        "held-out synthetic precision": [
+          9,
+          13
+        ],
+        "held-out synthetic recall": [
+          9,
+          14
+        ],
+        "held-out synthetic span recall": [
+          13,
+          14
+        ],
+        "held-out synthetic grounded quotes": [
+          13,
+          13
+        ],
+        "held-out synthetic negative lines flagged": [
+          0,
+          5
+        ]
+      },
+      "seconds": 0.0026,
+      "rejected_quotes": 0,
+      "invalid_fields": 1,
+      "cached_batches": 3
+    }
+  }
+}

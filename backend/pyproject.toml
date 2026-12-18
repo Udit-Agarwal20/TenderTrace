@@ -2,7 +2,18 @@
 name = "tendertrace"
 version = "0.1.0"
 requires-python = ">=3.12,<3.14"
-dependencies = ["fastapi","uvicorn","pydantic>=2.11","pydantic-settings","psycopg[binary]>=3.2","python-multipart","httpx","pypdf>=6","reportlab","tenacity"]
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic>=2.11",
+    "pydantic-settings",
+    "psycopg[binary]>=3.2",
+    "python-multipart",
+    "httpx",
+    "pypdf>=6",
+    "reportlab",
+    "google-genai>=3.11.1",
+]
 [dependency-groups]
 dev = ["pytest","ruff","pgserver"]
 [tool.pytest.ini_options]

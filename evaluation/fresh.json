@@ -1,0 +1,27 @@
+[
+  {"id":"synthetic-water","lines":[
+    ["Certification","Laboratories shall hold current accreditation for drinking water analysis."],
+    ["Experience","Provide evidence of three comparable laboratory contracts completed since April 2023."],
+    [null,"Water samples are collected weekly at the pumping station."]
+  ]},
+  {"id":"synthetic-stationery","lines":[
+    ["Fee","A non-refundable application fee of INR 750 is payable."],
+    ["Exemption","The application fee is waived for registered cooperatives."],
+    ["Submission","Only sealed envelopes delivered to the purchase office will be accepted."]
+  ]},
+  {"id":"synthetic-cold-storage","lines":[
+    ["Insurance","Stock in transit must be insured against spoilage."],
+    ["Turnover","Minimum annual turnover of INR 1.5 crore for FY 2025-26 is required."],
+    ["Deadline","Last date for submission is 2027-08-30."]
+  ]},
+  {"id":"synthetic-digitisation","lines":[
+    ["Declaration","Each subcontractor must sign a confidentiality undertaking."],
+    ["ISO","The scanning facility must maintain ISO 27001 certification."],
+    [null,"The department currently holds 70,000 volumes."]
+  ]},
+  {"id":"synthetic-notice","lines":[
+    [null,"This notice records a completed procurement."],
+    [null,"The original supplier paid a bid security deposit."],
+    [null,"No new offers are being invited."]
+  ]}
+]

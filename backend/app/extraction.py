@@ -62,11 +62,70 @@ def baseline(text, tender):
             )
 
 
+def grounded_fields(obj, tender):
+    """Recover only unique, literal source spans. Leave ambiguity for review."""
+    q = obj.quote
+    row = obj.model_dump()
+    for key in ("value", "period", "expires"):
+        v = row[key]
+        if v and v not in q:
+            matches = re.findall(re.escape(v), q, re.I)
+            if len(matches) == 1:
+                row[key] = matches[0]
+    standards = re.findall(r"\bISO\s*\d+\b", q, re.I)
+    if (
+        obj.category == "Certification"
+        and len(standards) == 1
+        and row["value"] == standards[0]
+        and not first(r"\b(?:or|alternative|equivalent|and|either)\b", q)
+    ):
+        row["category"] = "ISO"
+    periods = re.findall(PERIOD, q, re.I)
+    if (
+        obj.category == "Turnover"
+        and len(periods) == 1
+        and row["condition"] == periods[0]
+        and row["period"] in (None, periods[0])
+    ):
+        row["period"] = periods[0]
+        row["condition"] = None
+    if (
+        obj.category == "GST"
+        and not tender
+        and re.match(r"^GST registration\s*:\s*active\b", q, re.I)
+    ):
+        status = first(r"\bactive\b", q)
+        row["value"] = status
+        if re.fullmatch(
+            r"(?:registration )?status\s*:\s*active[.]?", obj.warning or "", re.I
+        ):
+            row["warning"] = None
+    missing = [k for k in ("value", "period", "expires") if row[k] and row[k] not in q]
+    if missing:
+        for key in missing:
+            row[key] = None
+        row["warning"] = "Confirm unsupported fields against source."
+    return FieldData.model_validate(row), len(missing)
+
+
+def refresh_vectors(items, ai):
+    # Re-embed from validated quotes only. Never reuse vectors by length alone.
+    if not ai:
+        return [{k: v for k, v in item.items() if k != "vector"} for item in items]
+    vectors = ai.embed([row["quote"] for row in items])
+    return [
+        {**item, "vector": vector} for item, vector in zip(items, vectors, strict=True)
+    ]
+
+
 def extract(doc, ai):
     items = []
     for page, text in chunks(doc["pages"]):
         tender = bool(doc["project"])
         for obj in ai.extract(text, tender) if ai else baseline(text, tender):
+            if ai:
+                obj, invalid = grounded_fields(obj, tender)
+                ai.invalid_fields += invalid
             row = obj.model_dump()
             q = obj.quote
             if q not in text:
@@ -132,7 +191,4 @@ def extract(doc, ai):
             )
     if tender and not items:
         raise ValueError("No requirements recognized")
-    if ai:
-        for item, v in zip(items, ai.embed([x["quote"] for x in items]), strict=True):
-            item["vector"] = v
-    return items
+    return refresh_vectors(items, ai) if ai else items

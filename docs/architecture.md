@@ -9,7 +9,9 @@ flowchart LR
   F -->|owner scoped transactions| P[(PostgreSQL)]
   F -->|private objects| S[Supabase Storage]
   F --> T[PyPDF and background analysis]
-  T -->|only with server approval, consent and quota| M[Structured model and embeddings]
+  E[Offline fixture runner] -->|explicit live mode and unbilled project| M[Gemini structured output and embeddings]
+  M --> Q[Local evaluation metrics]
+  E --> Q
   T --> R[Python checks and comparison]
   R --> P
   P --> F

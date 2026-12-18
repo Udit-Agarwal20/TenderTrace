@@ -1,6 +1,6 @@
 1. Research and planning — verified funding, reviewed public workflows and adopted single-owner workspaces, private objects, Postgres job records and immutable analysis snapshots. See startup-research.md.
 2. Foundation — private schema, RLS, auth adapters, storage, strict TS and design contract prepared. Navigation integrated during phase 4.
-3. Intelligence — page-aware parsing, strict provider contracts, retrieval, cached extraction and deterministic checks implemented. Live validation pending provider quota.
+3. Intelligence — page-aware parsing, strict provider contracts, retrieval, cached extraction and deterministic checks implemented. See the Gemini evaluation below.
 4. Product experience — landing, auth, setup, projects, dashboard, document management and evidence explorer connected to FastAPI.
 5. Amendments and reports — synthetic PDF runs generated with PostgreSQL. Fixed false header matches. Comparison, historical results, printable report and CSV implemented.
 6. Verification — 13 Pytest cases and 4 Playwright journeys passed locally. Next production build, strict type check, Ruff and ESLint passed. Chromium screenshots rechecked after layout revisions. Rule-based evaluation recorded separately. Real AI, Supabase and cloud verification remain open.
@@ -9,6 +9,11 @@
 ## Submission audit follow-up
 
 Rules v2 recovered 4/4 original and 7/12 additional public clauses. The expanded local suite passed 17 Pytest cases and six Chromium journeys. Both migrations ran against local platform table stand-ins. See [audit](audit.md) and [evaluation](evaluation.md).
+
 ## Release verification
 
-Rules v3 preserved the existing scores and removed two duplicate findings in a rerun of the six new cases. All three migrations ran on local PostgreSQL with platform stand-ins. The local suite passed 21 Pytest cases and six browser journeys. Provider metadata checks succeeded but the first inference request returned HTTP 429 for insufficient quota. Public AI is disabled. Managed Auth, Storage, live inference, deployment and DNS verification remain pending.
+Rules v3 preserved the existing scores and removed two duplicate findings in a rerun of the six new cases. All three migrations ran on local PostgreSQL with platform stand-ins. The local suite passed 21 Pytest cases and six browser journeys. Historical OpenAI metadata checks succeeded but the first inference request returned HTTP 429 for insufficient quota. Public AI is disabled. Managed Auth, Storage, deployment and DNS verification remain pending.
+
+## Gemini evaluation
+
+The official Google SDK replaced the old adapter. Both Flash-Lite candidates completed the fresh cases. The selected 3.1 model also completed the main and earlier six-case evaluations. The [report](evaluation.md) records errors, requests, missing embedding token counts, timing and offline rechecks. The updated local suite passed 29 backend tests and six Chromium journeys. Workspace uploads remain isolated from Gemini.

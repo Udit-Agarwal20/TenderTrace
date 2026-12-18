@@ -102,7 +102,7 @@ def health() -> dict:
     return {
         "ok": True,
         "local": cfg.local,
-        "provider": bool(cfg.ai_enabled and cfg.ai_key),
+        "provider": False,
     }
 
 
@@ -121,7 +121,9 @@ def ensure(c, owner):
 def snapshot(owner):
     with db(owner) as c:
         ensure(c, owner)
-        workspace = c.execute("select company,category,ai from workspaces").fetchone()
+        workspace = c.execute(
+            "select company,category,false as ai from workspaces"
+        ).fetchone()
         projects = c.execute(
             "select id,name,archived,created from projects order by created desc"
         ).fetchall()
@@ -144,7 +146,7 @@ def snapshot(owner):
         return dict(
             account=account and account["email"],
             profile=workspace,
-            provider_available=bool(cfg.ai_enabled and cfg.ai_key),
+            provider_available=False,
             projects=projects,
             documents=docs,
             runs=runs,
@@ -180,8 +182,10 @@ class Profile(BaseModel):
 
 @app.patch("/profile")
 def profile(owner: Owner, p: Profile) -> dict:
-    if p.ai and not (cfg.ai_enabled and cfg.ai_key):
-        raise HTTPException(422, "AI is not configured on this server")
+    if p.ai:
+        raise HTTPException(
+            422, "Workspace AI is disabled. Uploads are processed locally."
+        )
     with db(owner) as c:
         ensure(c, owner)
         c.execute(

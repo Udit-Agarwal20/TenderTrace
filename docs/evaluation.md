@@ -1,46 +1,87 @@
-# Evaluation · 18 December 2026
+# TenderTrace evaluation · 18 December 2026
 
-**Rules v2 and v3 each caught 7 of 12 new public requirements under exact scoring.** The original four-clause regression set is now 4/4, but three of those four clauses describe insurance. That small result is a poor proxy for performance on a new tender.
+**Gemini 3.1 Flash-Lite is the selected evaluation model.** Both candidates extracted 9 of 10 requirements with no false positives on [five fresh synthetic cases](../evaluation/fresh.json). On the same inputs 3.1 finished in 5.25 seconds and 3.5 took 9.93 seconds. Five HTTP 503 responses prevented 3.5 from completing the main and earlier held-out sets. This is a decision for this small workload, with no complete head-to-head quality comparison. Private uploads stay on Rules v3.
 
-**Live evaluation stopped before the first extraction completed.** Authenticated metadata checks for `gpt-4.1-mini` and `text-embedding-3-small` returned HTTP 200. The first chat request returned HTTP 429 with `insufficient_quota`. The evaluator stopped without a retry. No completion, embedding or token usage was returned. Consequently there is no measured AI precision, recall, citation accuracy, evidence match, amendment score, latency or billable cost to compare with the baseline. Mock tests verify contracts only.
+## Measured performance
 
-## Reproduce
+[Aggregate Gemini measurements](../evaluation/gemini-results.json) · [Rules v3](../evaluation/rules-v3.json) · [Fresh rules run](../evaluation/fresh-rules.json). Counts below use exact category and quotation pairs for excerpts. Demo rows use category matching across two synthetic revisions. P and R mean precision and recall.
 
-From backend run `PYTHONPATH=. uv run python ../evaluation/run.py` for the [original](../evaluation/gold.json) and [expanded](../evaluation/cases.json) benchmarks. Append `--heldout` to run only the [six additional synthetic excerpts](../evaluation/heldout.json). Neither command uses a provider by default.
+| Metric | Rules v3 | 3.1 first completed evaluation | 3.1 after validation fixes |
+|---|---:|---:|---:|
+| Fresh synthetic P, R | 7/8, 7/10 | 9/9, 9/10 | 9/9, 9/10 |
+| Earlier six synthetic cases P, R | 7/10, 7/14 | 8/13, 8/14 | 9/13, 9/14 |
+| Expanded public P, R | 7/10, 7/12 | 8/12, 8/12 | 8/12, 8/12 |
+| Original public P, R | 4/4, 4/4 | 3/4, 3/4 | 3/4, 3/4 |
+| Expanded synthetic P, R | 15/16, 15/15 | 11/15, 11/15 | 12/15, 12/15 |
+| Demo category P and R | 12/12 each | 10/12 each | 12/12 each |
+| Demo cited page and contiguous text | 12/12 | 10/12 | 12/12 |
+| Demo threshold or duration with units | 4/4 | 4/4 | 4/4 |
+| Demo threshold, duration or deadline | 6/6 | 6/6 | 6/6 |
+| First evidence file or expected absence | 12/12 | 10/12 | 12/12 |
+| Verification status | 12/12 | 6/12 | 12/12 |
+| Modified categories P and R | 2/2 each | 2/2 each | 2/2 each |
 
-The live path requires a funded AI_KEY and explicit approval for a cumulative dollar amount. Set EVALUATION_BUDGET_USD to that limit or a smaller amount in the evaluation environment. Keep AI_ENABLED=false. Use only the supplied synthetic and licensed inputs. The main run exercises extraction, embeddings, matching and amendment comparison. The second run tests extraction and embeddings on the additional cases.
+The fresh cases were labelled before the first run and cover water testing, stationery, cold storage, digitisation and a closed notice. Neither model flagged any of the five negative lines. All nine accepted quotes for each candidate were literal source spans. The 3.1 run had no unsupported fields on these cases. One unsupported field from 3.5 was cleared for review. The labels lack independent human adjudication. No tuning used the fresh answers.
+
+**Where verification failed.** 3.1 placed some fiscal periods in the condition field, used a generic label for ISO certificates and returned GST status with inconsistent casing or an identifier in its place. The validator now recovers unique literal spans and separates a sole financial year from other conditions. It recognizes a single explicitly named ISO standard and a literal GST status. It leaves ambiguous records for review and clears unsupported values. Seven unsupported fields remained across the main run, down from nine. Exact citation presence does not establish semantic correctness.
+
+**How the rerun worked.** The first completed 3.1 main evaluation resumed after an HTTP 504, reused two successful batches and took 65.479 seconds after resumption. The validation recheck took 32.045 seconds, reusing ten batches and sending four new judgment requests. Separate offline replay reproduced the corrected main, six-case and both fresh scores without credentials. Rechecks use known examples. They cannot establish performance on another unseen tender. The evidence score includes expected absences and deterministic filters, so it measures the entire pipeline. The two revision differences are a small test of vector-assisted alignment.
+
+## Actual usage and limits
+
+The owner confirmed a dedicated, unbilled project. Estimated spend was **$0** under the [free tier](https://ai.google.dev/gemini-api/docs/pricing). No billing was enabled. The three model metadata lookups are separate from these 33 inference attempts, which include smoke tests, interrupted runs and resumed work.
+
+| Model | HTTP 200 / attempts | Reported input | Reported output | Median successful request |
+|---|---:|---:|---:|---:|
+| gemini-3.1-flash-lite | 17/18 | 5,289 | 7,681 | 2.470 s |
+| gemini-3.5-flash-lite | 4/9 | 1,409 | 1,129 | 7.330 s |
+| gemini-embedding-001 | 6/6 | 75 text inputs | 768 dimensions per input | 1.463 s |
+
+Gemini reported 6,698 generation input and 8,810 output tokens. Separate thinking and embedding token counts were unavailable. No usage was assumed for failed calls. An HTTP 200 counts a response even if validation later fails. The 3.5 smoke test verified structured generation and embeddings. The initial 3.1 smoke returned a non-verbatim field and failed validation. Subsequent live evaluations verified generation and embeddings together. There were zero SDK auto-retries. Three manual 3.5 main resumptions and one 3.1 main resumption are included above. No HTTP 429 was observed. The fresh timings include embedding and network time. Batched calls make per-excerpt live latency unavailable. The offline median for the five fresh cases was 0.185 ms.
+
+## Reproduce from backend
 
 ~~~sh
+PYTHONPATH=. uv run python ../evaluation/run.py
+PYTHONPATH=. uv run python ../evaluation/run.py --heldout
+PYTHONPATH=. uv run python ../evaluation/run.py --fresh
+~~~
+
+The CLI accepts only the [reviewed files](../evaluation/fixtures.sha256). Confirm that a dedicated project has no billing attached before setting GEMINI_API_KEY and GEMINI_FREE_TIER_CONFIRMED=true in the ignored backend/.env. Keep AI_ENABLED=false. Compare the [project limits](https://ai.google.dev/gemini-api/docs/rate-limits) with [local ceilings](../backend/.env.example) first. The confirmation is an operator assertion. The SDK cannot verify the billing state. Use an unbilled project throughout and stop if its status changes.
+
+~~~sh
+LIVE_EVALUATION=true PYTHONPATH=. uv run python ../evaluation/run.py --live --smoke
 LIVE_EVALUATION=true PYTHONPATH=. uv run python ../evaluation/run.py --live
+LIVE_EVALUATION=true PYTHONPATH=. uv run python ../evaluation/run.py --live --fresh
 LIVE_EVALUATION=true PYTHONPATH=. uv run python ../evaluation/run.py --live --heldout
 ~~~
 
-All runs and retries from this checkout share `backend/.local/evaluation.sqlite`. Keep the ledger intact. Each attempt reserves an estimated upper bound before the network call, using serialized bytes, a protocol allowance and the maximum completion length. Reported chat input, output and embedding tokens replace the reservation with a list-price estimate. Unresolved attempts retain the reservation. The command prints cumulative usage to stderr even after an interrupted evaluation. This guard covers this local evaluator only. Provider billing is authoritative. Check [chat](https://developers.openai.com/api/docs/models/gpt-4.1-mini) and [embedding](https://developers.openai.com/api/docs/models/text-embedding-3-small) rates against [deployment](deployment.md) before authorizing runs. Other endpoints and model configurations are refused.
+Use `--model gemini-3.5-flash-lite` only with available quota. Smoke tests always call Google. Other runs can reuse successful batches. Use `--replay` instead of `--live` for cache-only verification on the original machine. A cache miss stops replay. CI runs offline. The Git-ignored `backend/.local/gemini-free.sqlite` tracks attempts across restarts and stores local benchmark results. Keep it private. Reservations count even if a call times out. Local limits are per checkout and model. They cannot see other project consumers. The API enforces project-wide limits. The earlier OpenAI HTTP 429 attempt and unresolved reservation remain separately in `backend/.local/evaluation.sqlite`. The Gemini runner never opens that file.
 
-## Findings
+## Historical deterministic comparison
 
 [V1](../evaluation/baseline-v1.json) and [v2](../evaluation/measured.json) used the same labels. [V3](../evaluation/rules-v3.json) reproduced all 20 v2 scores on these cases. Its median excerpt time was 0.093 ms and the full offline run took 12.4 ms. The table retains the original two timing samples.
 
-| Metric | Rules v1 | Rules v2 | Live AI |
-|---|---:|---:|---|
-| Original public precision | 1/1 | 4/4 | Pending |
-| Original public recall | 1/4 | 4/4 | Pending |
-| Expanded public precision | 1/1 | 7/10 | Pending |
-| Expanded public recall | 1/12 | 7/12 | Pending |
-| Expanded public exact text recall ignoring category | 1/12 | 9/12 | Pending |
-| Expanded synthetic precision | 4/8 | 15/16 | Pending |
-| Expanded synthetic recall | 4/15 | 15/15 | Pending |
-| Negative lines flagged, both expansions | 4/13 | 1/13 | Pending |
-| Expanded outputs grounded on input page | 9/9 | 26/26 | Pending |
-| Demo category precision and recall | 12/12 each | 12/12 each | Pending |
-| Demo page and exact quotation | 12/12 | 12/12 | Pending |
-| Demo threshold, duration or date text | 6/6 | 6/6 | Pending |
-| Demo first evidence file or expected absence | 12/12 | 12/12 | Pending |
-| Demo status | 12/12 | 12/12 | Pending |
-| Modified categories, precision and recall | 2/2 each | 2/2 each | Pending |
-| Median expanded excerpt latency | 0.020 ms | 0.094 ms | Pending |
-| Whole offline benchmark wall time | 14.1 ms | 10.8 ms | Pending |
-| Model calls and cost | 0 / $0 | 0 / $0 | Pending |
+| Metric | Rules v1 | Rules v2 |
+|---|---:|---:|
+| Original public precision | 1/1 | 4/4 |
+| Original public recall | 1/4 | 4/4 |
+| Expanded public precision | 1/1 | 7/10 |
+| Expanded public recall | 1/12 | 7/12 |
+| Expanded public exact text recall ignoring category | 1/12 | 9/12 |
+| Expanded synthetic precision | 4/8 | 15/16 |
+| Expanded synthetic recall | 4/15 | 15/15 |
+| Negative lines flagged, both expansions | 4/13 | 1/13 |
+| Expanded outputs grounded on input page | 9/9 | 26/26 |
+| Demo category precision and recall | 12/12 each | 12/12 each |
+| Demo page and exact quotation | 12/12 | 12/12 |
+| Demo threshold, duration or date text | 6/6 | 6/6 |
+| Demo first evidence file or expected absence | 12/12 | 12/12 |
+| Demo status | 12/12 | 12/12 |
+| Modified categories, precision and recall | 2/2 each | 2/2 each |
+| Median expanded excerpt latency | 0.020 ms | 0.094 ms |
+| Whole offline benchmark wall time | 14.1 ms | 10.8 ms |
+| Model calls and cost | 0 / $0 | 0 / $0 |
 
 ### Six additional cases
 
@@ -75,6 +116,6 @@ Contains public sector information licensed under the [Open Government Licence v
 
 ## Software verification
 
-21 passing Pytest cases cover decimal conversion, threshold and date boundaries, blank page rejection, hash and schema checks, contradictory evidence, period selection, multiline clauses, revision alignment, CSV safety, mocked provider contracts, budget persistence, concurrent quota checks and two-account access. All three SQL migrations were applied locally to PostgreSQL with minimal platform table stand-ins. This does not validate Supabase Auth, object storage policies or an actual cloud project. Starlette emitted a deprecation warning for its httpx TestClient adapter.
+29 passing Pytest cases cover decimal conversion, threshold and date boundaries, blank page rejection, hash and schema checks, contradictory evidence, period selection, multiline clauses, revision alignment, CSV safety, mocked provider contracts, budget persistence, concurrent quota checks and two-account access. All three SQL migrations were applied locally to PostgreSQL with minimal platform table stand-ins. This does not validate Supabase Auth, object storage policies or an actual cloud project.
 
 Six passing Chromium journeys on the local production build exercised signup, login, onboarding, settings, project creation and archive, document uploads and corrections, duplicate errors, synthetic analysis, review, comparison, filtered gaps, citations, CSV download, printing to PDF, logout, reload and snapshot mode. Axe ran on selected states with WCAG 2.0/2.1 A and AA tags. Screens were inspected at desktop and mobile sizes. Overflow checks included 360, 390, 768, 820, 1280 and 1440 pixel widths across the suite. No claim of full accessibility compliance, screen reader coverage, live recovery email delivery or hosted verification.

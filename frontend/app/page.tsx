@@ -215,8 +215,8 @@ export default function Home() {
           </h2>
           <p>
             Instead of searching across folders and spreadsheets, compare both
-            tender versions against the same company record. Optional AI
-            extraction helps find related evidence across different wording.
+            tender versions against the same company record. Review the evidence
+            and source pages behind every change.
           </p>
           <a className="inline" href="/workspace?demo">
             Explore the sample workspace <ArrowRight size={17} />
@@ -248,7 +248,7 @@ export default function Home() {
             ],
             [
               "Where do my documents go?",
-              "Hosted workspaces use private Supabase storage. AI processing is opt-in. When enabled, extracted text is sent to the configured model provider. Use synthetic data in the demo.",
+              "Workspace uploads stay out of Gemini. The server uses rule-based checks for your documents. Use synthetic data in the demo.",
             ],
             [
               "Does this confirm eligibility?",

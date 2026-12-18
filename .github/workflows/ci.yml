@@ -9,6 +9,8 @@ jobs:
     env:
       LOCAL: "true"
       AI_ENABLED: "false"
+      LIVE_EVALUATION: "false"
+      GEMINI_FREE_TIER_CONFIRMED: "false"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v5
@@ -24,10 +26,11 @@ jobs:
         working-directory: backend
         run: |
           uv sync --frozen
-          .venv/bin/ruff check app tests
+          .venv/bin/ruff check app tests ../evaluation
           .venv/bin/pytest -q
           PYTHONPATH=. .venv/bin/python ../evaluation/run.py
           PYTHONPATH=. .venv/bin/python ../evaluation/run.py --heldout
+          PYTHONPATH=. .venv/bin/python ../evaluation/run.py --fresh
       - name: Frontend checks
         working-directory: frontend
         run: |

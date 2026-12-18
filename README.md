@@ -6,7 +6,7 @@ TenderTrace helps Indian MSMEs, contractors, government suppliers and tender con
 
 [Repository](https://github.com/Udit-Agarwal20/TenderTrace) · [CI](https://github.com/Udit-Agarwal20/TenderTrace/actions) · [Assignment report](docs/assignment-report.md) · [Demo script](docs/demo-script.md) · [Deployment guide](docs/deployment.md)
 
-[Open the public sample](https://tendertrace-chi.vercel.app/workspace?demo) · [Homepage](https://tendertrace-chi.vercel.app) · [Sign in](https://tendertrace-chi.vercel.app/workspace?signin) · [API health](https://tendertrace-api.onrender.com/health) · [API docs](https://tendertrace-api.onrender.com/docs) · [Submission checklist](docs/submission-checklist.md)
+[Open the public sample](https://tendertrace.uditagarwal.tech/workspace?demo) · [Homepage](https://tendertrace.uditagarwal.tech) · [Sign in](https://tendertrace.uditagarwal.tech/workspace?signin) · [API health](https://tendertrace-api.onrender.com/health) · [API docs](https://tendertrace-api.onrender.com/docs) · [Submission checklist](docs/submission-checklist.md)
 
 **Start without an account.** Compare the two tender versions, follow the citations and download the CSV. Open Dashboard → Live AI Demo → View recorded Gemini result for the saved synthetic example.
 

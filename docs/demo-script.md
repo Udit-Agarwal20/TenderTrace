@@ -1,6 +1,6 @@
 # Three-minute TenderTrace demonstration
 
-Record in a clean browser window at 1280 × 900 or wider. Hide account information and use only the fictional PDFs in [demo](../demo/). Start at the [public sample](https://tendertrace-chi.vercel.app/workspace?demo). Open the [signed-in workflow](https://tendertrace-chi.vercel.app/workspace?signin) in a separate tab with a confirmed account. Allow time for Render to wake. Keep the [production screenshot](screenshots/demo-live.png) available if the daily result is already cached. Never show a terminal, secret settings or an inbox.
+Record in a clean browser window at 1280 × 900 or wider. Hide account information and use only the fictional PDFs in [demo](../demo/). Start at the [public sample](https://tendertrace.uditagarwal.tech/workspace?demo). Open the [signed-in workflow](https://tendertrace.uditagarwal.tech/workspace?signin) in a separate tab with a confirmed account. Allow time for Render to wake. Keep the [production screenshot](screenshots/demo-live.png) available if the daily result is already cached. Never show a terminal, secret settings or an inbox.
 
 | Time | On screen | Narration |
 |---|---|---|

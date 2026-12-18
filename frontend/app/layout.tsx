@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/inter";
 import "./style.css";
 import "./workspace.css";
-export const metadata = {
+export const metadata: Metadata = {
+  metadataBase: new URL("https://tendertrace.uditagarwal.tech"),
   title: "TenderTrace — Evidence-backed tender review",
   description:
     "Review tender requirements, check company documents and prepare your bid.",

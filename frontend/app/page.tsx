@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   ArrowRight,
   Play,
@@ -11,6 +12,9 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Brand } from "./brand";
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 const steps = [
   [
     ScanText,

@@ -1,6 +1,6 @@
 # TenderTrace · submission evidence
 
-[Open the public sample](https://tendertrace-chi.vercel.app/workspace?demo) · [API health](https://tendertrace-api.onrender.com/health) · [API docs](https://tendertrace-api.onrender.com/docs) · [Three-minute script](demo-script.md) · [Submission checklist](submission-checklist.md)
+[Homepage](https://tendertrace.uditagarwal.tech) · [Open the public sample](https://tendertrace.uditagarwal.tech/workspace?demo) · [API health](https://tendertrace-api.onrender.com/health) · [API docs](https://tendertrace-api.onrender.com/docs) · [Three-minute script](demo-script.md) · [Submission checklist](submission-checklist.md)
 
 **Review date** 18 December 2026. **Working name** TenderTrace, pending trademark and commercial clearance.
 
@@ -32,7 +32,7 @@ Google Gemini 3.1 Flash-Lite and gemini-embedding-001 completed structured extra
 
 The first completed 3.1 evaluation matched 6/12 demo statuses. Correcting evidence labels and exact-source field handling raised this to 12/12 on a recheck with cached extraction and four new judgments. The recheck matched all four numerical thresholds and both modifications. Expanded public recall was 8/12 with 8/12 precision. The [evaluation report](evaluation.md) distinguishes fresh results from development regressions. The free project incurred an estimated $0 across 33 inference attempts. Private workspace processing stays rule-based.
 
-[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. Three Chromium journeys passed against the public Vercel sample. Guest playback shows a recorded result. In a signed-in production test, Gemini retrieved the right statement for both thresholds and detected the revision. The next request reused the database cache. Missing currency prefixes kept both findings in review. A separate production workflow verified all six uploads, evidence matching, two amendments, CSV export and denial of cross-account file and report access. Confirmation and recovery were tested with generated links. Email confirmation is enabled. [Supabase’s default mail service](https://supabase.com/docs/guides/auth/auth-smtp) delivers only to project team addresses. External reviewers can use the public sample without an account. Public email signup and recovery require a configured mail service. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, strengthen the upload worker sandbox, review retention and expand the real tender sample. [Presentation outline](demo-script.md).
+[Public GitHub repository](https://github.com/Udit-Agarwal20/TenderTrace) and [deployment instructions](deployment.md) are provided. End-to-end Chromium checks passed against `https://tendertrace.uditagarwal.tech` (with `https://tendertrace-chi.vercel.app` preserved as fallback), covering homepage navigation, mobile layout, guest playback, confirmation and password recovery redirects, session persistence, six synthetic PDF uploads, evidence matching, two amendments, CSV export, cached Gemini replay and cross-account isolation (HTTP 404 on another user's files and reports). In the prior signed-in production test, Gemini retrieved the right statement for both thresholds and detected the revision, and subsequent requests reused the database cache. Missing currency prefixes kept both findings in review. Email confirmation is enabled. [Supabase’s default mail service](https://supabase.com/docs/guides/auth/auth-smtp) delivers only to project team addresses. External reviewers can use the public sample without an account. Public email signup and recovery require a configured mail service. The baseline is narrow, OCR is unavailable and layout extraction is limited. Before confidential use, strengthen the upload worker sandbox, review retention and expand the real tender sample. [Presentation outline](demo-script.md).
 
 ## Evaluation rubric
 
@@ -55,5 +55,4 @@ The first completed 3.1 evaluation matched 6/12 demo statuses. Correcting eviden
 - [x] Verify Supabase confirmation and recovery links, private bucket and hosted RLS
 - [x] Verify hosted Render workflows
 - [ ] Configure external SMTP and verify inbox delivery before opening registration to the public
-- [x] Verify the Vercel sample and publish its URL
-- [x] Use the assigned Vercel hostname for this submission
+- [x] Verify the custom domain (`https://tendertrace.uditagarwal.tech`), guest sample and fallback Vercel URL
